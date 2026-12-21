@@ -1,0 +1,3561 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Quản Lý Quán Cafe - VASU CAFE</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&family=Press+Start+2P&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'sans-serif'] },
+          colors: {
+            espresso: { 900: '#241712', 800: '#35221A', 700: '#4A3126' },
+            cream: { 50: '#FCF9F4', 100: '#F5EFE6', 200: '#EADFD0' },
+            ambercafe: { 500: '#D97706', 600: '#B45309', 100: '#FEF3C7' }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body { font-family: 'Inter', sans-serif; background-color: #FCF9F4; color: #241712; transition: background-color 0.25s, color 0.25s; }
+    #theme-fx-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 0;
+      display: none;
+    }
+    body.theme-night #theme-fx-canvas,
+    body.theme-volcano #theme-fx-canvas,
+    body.theme-mario #theme-fx-canvas {
+      display: block;
+    }
+    #app { position: relative; z-index: 1; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    @media (max-width: 768px) {
+      .safe-bottom { padding-bottom: 84px; }
+    }
+
+    /* =====================================================================
+       THEME: 8-BIT BAN ĐÊM (MIDNIGHT PIXEL TAVERN / RPG RETRO)
+       ===================================================================== */
+    body.theme-night {
+      font-family: 'Chakra Petch', 'JetBrains Mono', sans-serif;
+      font-size: 15px;
+      line-height: 1.5;
+      background-color: #0d1021;
+      background-image:
+        linear-gradient(rgba(79, 93, 149, 0.08) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(79, 93, 149, 0.08) 1px, transparent 1px);
+      background-size: 24px 24px;
+      color: #f1f5f9;
+    }
+    body.theme-night h1 {
+      font-family: 'Press Start 2P', 'Chakra Petch', monospace;
+      font-size: 0.9rem;
+      line-height: 1.5;
+      color: #fbbf24 !important;
+      text-shadow: 2px 2px 0px #070914;
+    }
+    body.theme-night h2, body.theme-night h3, body.theme-night h4 {
+      font-family: 'Chakra Petch', sans-serif;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      color: #f1f5f9 !important;
+      text-shadow: 2px 2px 0px #070914;
+    }
+    body.theme-night .bg-white,
+    body.theme-night .bg-cream-50,
+    body.theme-night .bg-cream-100 {
+      background-color: #171c36 !important;
+      color: #f1f5f9 !important;
+      border: 2px solid #4f5d95 !important;
+      border-radius: 0px !important;
+      box-shadow: 4px 4px 0px #070914 !important;
+    }
+    body.theme-night .bg-espresso-900 {
+      background-color: #0d1021 !important;
+      color: #f1f5f9 !important;
+      border: 2px solid #4f5d95 !important;
+      border-radius: 0px !important;
+    }
+    body.theme-night .bg-ambercafe-500,
+    body.theme-night .bg-ambercafe-600 {
+      background-color: #4f46e5 !important;
+      color: #ffffff !important;
+      font-weight: 700;
+      border: 2px solid #818cf8 !important;
+      border-radius: 0px !important;
+      box-shadow: 3px 3px 0px #060918 !important;
+    }
+    body.theme-night aside,
+    body.theme-night header,
+    body.theme-night nav.fixed {
+      background-color: #0d1426 !important;
+      border-color: #60a5fa !important;
+    }
+    body.theme-night .text-espresso-900,
+    body.theme-night .text-espresso-800,
+    body.theme-night .text-stone-700,
+    body.theme-night .text-stone-600 {
+      color: #f1f5f9 !important;
+    }
+    body.theme-night .text-stone-500,
+    body.theme-night .text-stone-400 {
+      color: #cbd5e1 !important;
+    }
+    body.theme-night .text-ambercafe-600,
+    body.theme-night .text-amber-800 {
+      color: #fef08a !important;
+    }
+    body.theme-night .text-emerald-700 { color: #34d399 !important; }
+    body.theme-night .text-sky-700 { color: #38bdf8 !important; }
+    body.theme-night .border-cream-200,
+    body.theme-night .border-amber-200,
+    body.theme-night .border-amber-300,
+    body.theme-night .divide-cream-200 > :not([hidden]) ~ :not([hidden]) {
+      border-color: #3b82f6 !important;
+    }
+    body.theme-night button,
+    body.theme-night input,
+    body.theme-night select,
+    body.theme-night textarea {
+      border-radius: 0px !important;
+      font-family: 'Chakra Petch', 'JetBrains Mono', sans-serif;
+    }
+    body.theme-night input,
+    body.theme-night select,
+    body.theme-night textarea {
+      background-color: #0b1120 !important;
+      color: #ffffff !important;
+      border: 2px solid #60a5fa !important;
+    }
+    body.theme-night input::placeholder,
+    body.theme-night textarea::placeholder {
+      color: #94a3b8 !important;
+    }
+    body.theme-night table { font-family: 'JetBrains Mono', 'Chakra Petch', monospace; font-size: 13px; }
+    body.theme-night thead th { color: #fef08a !important; font-weight: 700; }
+    body.theme-night .bg-amber-50,
+    body.theme-night .bg-amber-100 {
+      background-color: rgba(79, 70, 229, 0.35) !important;
+      color: #fef08a !important;
+      border-color: #818cf8 !important;
+    }
+    body.theme-night .bg-emerald-100 { background-color: rgba(16, 185, 129, 0.28) !important; color: #a7f3d0 !important; }
+    body.theme-night .bg-sky-100 { background-color: rgba(56, 189, 248, 0.28) !important; color: #bae6fd !important; }
+    body.theme-night .bg-rose-50, body.theme-night .bg-rose-100 { background-color: rgba(244, 63, 94, 0.28) !important; color: #fecdd3 !important; }
+    body.theme-night #modal-box {
+      border: 3px solid #60a5fa !important;
+      box-shadow: 6px 6px 0px #060918 !important;
+      border-radius: 0px !important;
+    }
+
+    /* =====================================================================
+       THEME: 8-BIT NÚI LỬA (OBSIDIAN VOLCANO DUNGEON)
+       ===================================================================== */
+    body.theme-volcano {
+      font-family: 'Chakra Petch', 'JetBrains Mono', sans-serif;
+      font-size: 15px;
+      line-height: 1.5;
+      background-color: #1a0b09;
+      background-image:
+        linear-gradient(rgba(234, 88, 12, 0.08) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(234, 88, 12, 0.08) 1px, transparent 1px);
+      background-size: 24px 24px;
+      color: #fff7ed;
+    }
+    body.theme-volcano h1, body.theme-volcano h2, body.theme-volcano h3, body.theme-volcano h4 {
+      font-family: 'Press Start 2P', 'Chakra Petch', monospace;
+      letter-spacing: 0.01em;
+      color: #ffffff !important;
+      text-shadow: 2px 2px 0px #120404;
+    }
+    body.theme-volcano h1 { font-size: 0.95rem; line-height: 1.45; }
+    body.theme-volcano h2 { font-size: 0.85rem; line-height: 1.45; }
+    body.theme-volcano h3 { font-size: 0.8rem; line-height: 1.5; }
+    body.theme-volcano h4 { font-size: 0.72rem; line-height: 1.5; }
+    body.theme-volcano .bg-white,
+    body.theme-volcano .bg-cream-50,
+    body.theme-volcano .bg-cream-100 {
+      background-color: #2d120f !important;
+      color: #fff7ed !important;
+      border: 2px solid #fb923c !important;
+      border-radius: 0px !important;
+      box-shadow: 4px 4px 0px #120404 !important;
+    }
+    body.theme-volcano .bg-espresso-900 {
+      background-color: #1f0d0b !important;
+      color: #ffffff !important;
+      border: 2px solid #f97316 !important;
+      border-radius: 0px !important;
+    }
+    body.theme-volcano .bg-ambercafe-500,
+    body.theme-volcano .bg-ambercafe-600 {
+      background-color: #ea580c !important;
+      color: #ffffff !important;
+      border-radius: 0px !important;
+      box-shadow: 3px 3px 0px #120404 !important;
+    }
+    body.theme-volcano aside,
+    body.theme-volcano header,
+    body.theme-volcano nav.fixed {
+      background-color: #1f0d0b !important;
+      border-color: #fb923c !important;
+    }
+    body.theme-volcano .text-espresso-900,
+    body.theme-volcano .text-espresso-800,
+    body.theme-volcano .text-stone-700,
+    body.theme-volcano .text-stone-600 {
+      color: #fff7ed !important;
+    }
+    body.theme-volcano .text-stone-500,
+    body.theme-volcano .text-stone-400 {
+      color: #fed7aa !important;
+    }
+    body.theme-volcano .text-ambercafe-600,
+    body.theme-volcano .text-amber-800 {
+      color: #fde047 !important;
+    }
+    body.theme-volcano .text-emerald-700 { color: #4ade80 !important; }
+    body.theme-volcano .text-sky-700 { color: #fb923c !important; }
+    body.theme-volcano .border-cream-200,
+    body.theme-volcano .border-amber-200,
+    body.theme-volcano .border-amber-300,
+    body.theme-volcano .divide-cream-200 > :not([hidden]) ~ :not([hidden]) {
+      border-color: #c2410c !important;
+    }
+    body.theme-volcano button,
+    body.theme-volcano input,
+    body.theme-volcano select,
+    body.theme-volcano textarea {
+      border-radius: 0px !important;
+      font-family: 'Chakra Petch', 'JetBrains Mono', sans-serif;
+    }
+    body.theme-volcano input,
+    body.theme-volcano select,
+    body.theme-volcano textarea {
+      background-color: #1a0b09 !important;
+      color: #ffffff !important;
+      border: 2px solid #fb923c !important;
+    }
+    body.theme-volcano input::placeholder,
+    body.theme-volcano textarea::placeholder {
+      color: #fdba74 !important;
+    }
+    body.theme-volcano table { font-family: 'JetBrains Mono', 'Chakra Petch', monospace; font-size: 13px; }
+    body.theme-volcano thead th { color: #fde047 !important; font-weight: 700; }
+    body.theme-volcano .bg-amber-50,
+    body.theme-volcano .bg-amber-100 {
+      background-color: rgba(234, 88, 12, 0.35) !important;
+      color: #fef08a !important;
+      border-color: #fb923c !important;
+    }
+    body.theme-volcano .bg-emerald-100 { background-color: rgba(16, 185, 129, 0.28) !important; color: #a7f3d0 !important; }
+    body.theme-volcano .bg-sky-100 { background-color: rgba(56, 189, 248, 0.28) !important; color: #bae6fd !important; }
+    body.theme-volcano .bg-rose-50, body.theme-volcano .bg-rose-100 { background-color: rgba(244, 63, 94, 0.32) !important; color: #fecdd3 !important; }
+    body.theme-volcano #modal-box {
+      border: 3px solid #fb923c !important;
+      box-shadow: 6px 6px 0px #120404 !important;
+      border-radius: 0px !important;
+    }
+
+    /* =====================================================================
+       RỒNG 8-BIT PIXEL ART KHÈ LỬA (SVG ANIMATION)
+       ===================================================================== */
+    #pixel-dragon-wrap {
+      position: fixed;
+      right: 12px;
+      bottom: 16px;
+      z-index: 40;
+      pointer-events: none;
+      display: none;
+      align-items: flex-end;
+      transform-origin: bottom right;
+      animation: dragonBob 2.6s ease-in-out infinite;
+    }
+    @media (max-width: 768px) {
+      #pixel-dragon-wrap {
+        bottom: 84px;
+        right: 6px;
+        transform: scale(0.75);
+      }
+    }
+    body.theme-night #pixel-dragon-wrap,
+    body.theme-volcano #pixel-dragon-wrap {
+      display: flex;
+    }
+    body.dragon-hidden #pixel-dragon-wrap {
+      display: none !important;
+    }
+    @keyframes dragonBob {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-6px); }
+    }
+    @media (max-width: 768px) {
+      @keyframes dragonBob {
+        0%, 100% { transform: scale(0.75) translateY(0px); }
+        50% { transform: scale(0.75) translateY(-6px); }
+      }
+    }
+    .dragon-flame-group {
+      transform-box: fill-box;
+      transform-origin: right center;
+      animation: flameBreath 2.2s steps(4, end) infinite;
+    }
+    @keyframes flameBreath {
+      0%, 15% { opacity: 0; transform: scaleX(0.1) translateX(6px); }
+      25%, 55% { opacity: 1; transform: scaleX(1) translateX(0px); }
+      65%, 78% { opacity: 0.85; transform: scaleX(1.18) translateX(-4px); }
+      88%, 100% { opacity: 0; transform: scaleX(0.2) translateX(8px); }
+    }
+    .dragon-spark-1 { animation: sparkFly 2.2s ease-out infinite; }
+    .dragon-spark-2 { animation: sparkFly 2.2s ease-out 0.15s infinite; }
+    @keyframes sparkFly {
+      0%, 20% { opacity: 0; transform: translate(0, 0); }
+      35% { opacity: 1; }
+      85%, 100% { opacity: 0; transform: translate(-22px, -10px); }
+    }
+    body.theme-volcano .d-body { fill: #dc2626; }
+    body.theme-volcano .d-dark { fill: #7f1d1d; }
+    body.theme-volcano .d-belly { fill: #fbbf24; }
+    body.theme-volcano .d-eye { fill: #fef08a; }
+    body.theme-volcano .f-outer { fill: #ef4444; }
+    body.theme-volcano .f-mid { fill: #f97316; }
+    body.theme-volcano .f-core { fill: #fde047; }
+
+    body.theme-night .d-body { fill: #4f46e5; }
+    body.theme-night .d-dark { fill: #1e1b4b; }
+    body.theme-night .d-belly { fill: #67e8f9; }
+    body.theme-night .d-eye { fill: #fde047; }
+    body.theme-night .f-outer { fill: #3b82f6; }
+    body.theme-night .f-mid { fill: #22d3ee; }
+    body.theme-night .f-core { fill: #fef08a; }
+
+    /* =====================================================================
+       THEME: 8-BIT MARIO (SUPER PIXEL WORLD)
+       ===================================================================== */
+    body.theme-mario {
+      font-family: 'Chakra Petch', 'JetBrains Mono', sans-serif;
+      font-size: 15px;
+      line-height: 1.5;
+      background-color: #5c94fc;
+      background-image: linear-gradient(180deg, #5c94fc 0%, #87b5ff 75%, #c84c0c 75%, #c84c0c 100%);
+      background-attachment: fixed;
+      color: #1f140d;
+    }
+    body.theme-mario h1 {
+      font-family: 'Press Start 2P', 'Chakra Petch', monospace;
+      font-size: 0.9rem;
+      line-height: 1.5;
+      color: #fbd000 !important;
+      text-shadow: 2px 2px 0px #000000;
+    }
+    body.theme-mario h2, body.theme-mario h3, body.theme-mario h4 {
+      font-family: 'Chakra Petch', sans-serif;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      color: #1f140d !important;
+    }
+    body.theme-mario .bg-white,
+    body.theme-mario .bg-cream-50,
+    body.theme-mario .bg-cream-100 {
+      background-color: #fff8e7 !important;
+      color: #1f140d !important;
+      border: 3px solid #000000 !important;
+      border-radius: 0px !important;
+      box-shadow: 4px 4px 0px #000000 !important;
+    }
+    body.theme-mario .bg-espresso-900 {
+      background-color: #e52521 !important;
+      color: #ffffff !important;
+      border: 3px solid #000000 !important;
+      border-radius: 0px !important;
+      box-shadow: 4px 4px 0px #000000 !important;
+    }
+    body.theme-mario .bg-ambercafe-500,
+    body.theme-mario .bg-ambercafe-600 {
+      background-color: #fbd000 !important;
+      color: #000000 !important;
+      font-weight: 800;
+      border: 3px solid #000000 !important;
+      border-radius: 0px !important;
+      box-shadow: 3px 3px 0px #000000 !important;
+    }
+    body.theme-mario aside,
+    body.theme-mario header,
+    body.theme-mario nav.fixed {
+      background-color: #e52521 !important;
+      color: #ffffff !important;
+      border-color: #000000 !important;
+      border-width: 3px;
+    }
+    body.theme-mario aside h1,
+    body.theme-mario header,
+    body.theme-mario aside .text-cream-100\/80 {
+      color: #ffffff !important;
+    }
+    body.theme-mario .text-espresso-900,
+    body.theme-mario .text-espresso-800,
+    body.theme-mario .text-stone-700,
+    body.theme-mario .text-stone-600 {
+      color: #1f140d !important;
+    }
+    body.theme-mario .text-stone-500,
+    body.theme-mario .text-stone-400 {
+      color: #5a3e2b !important;
+    }
+    body.theme-mario .text-ambercafe-600,
+    body.theme-mario .text-amber-800 {
+      color: #b45309 !important;
+    }
+    body.theme-mario .border-cream-200,
+    body.theme-mario .border-amber-200,
+    body.theme-mario .border-amber-300,
+    body.theme-mario .divide-cream-200 > :not([hidden]) ~ :not([hidden]) {
+      border-color: #000000 !important;
+    }
+    body.theme-mario button,
+    body.theme-mario input,
+    body.theme-mario select,
+    body.theme-mario textarea {
+      border-radius: 0px !important;
+      font-family: 'Chakra Petch', 'JetBrains Mono', sans-serif;
+    }
+    body.theme-mario input,
+    body.theme-mario select,
+    body.theme-mario textarea {
+      background-color: #ffffff !important;
+      color: #000000 !important;
+      border: 2px solid #000000 !important;
+    }
+    body.theme-mario table { font-family: 'JetBrains Mono', 'Chakra Petch', monospace; font-size: 13px; }
+    body.theme-mario thead th { color: #000000 !important; background-color: #fbd000 !important; font-weight: 800; }
+    body.theme-mario .bg-amber-50,
+    body.theme-mario .bg-amber-100 {
+      background-color: #fef08a !important;
+      color: #000000 !important;
+      border-color: #000000 !important;
+    }
+    body.theme-mario .bg-emerald-100 { background-color: #43b047 !important; color: #ffffff !important; border: 2px solid #000; }
+    body.theme-mario .bg-sky-100 { background-color: #049cd8 !important; color: #ffffff !important; border: 2px solid #000; }
+    body.theme-mario .bg-rose-50, body.theme-mario .bg-rose-100 { background-color: #fca5a5 !important; color: #7f1d1d !important; border: 2px solid #000; }
+    body.theme-mario #modal-box {
+      border: 4px solid #000000 !important;
+      box-shadow: 8px 8px 0px #000000 !important;
+      border-radius: 0px !important;
+    }
+
+    /* MARIO SPRITE ĐỘNG GÓC PHẢI DƯỚI */
+    #pixel-mario-wrap {
+      position: fixed;
+      right: 16px;
+      bottom: 16px;
+      z-index: 40;
+      pointer-events: none;
+      display: none;
+      align-items: flex-end;
+      gap: 10px;
+    }
+    @media (max-width: 768px) {
+      #pixel-mario-wrap {
+        bottom: 84px;
+        right: 8px;
+        transform: scale(0.75);
+        transform-origin: bottom right;
+      }
+    }
+    body.theme-mario #pixel-mario-wrap {
+      display: flex;
+    }
+    body.dragon-hidden #pixel-mario-wrap {
+      display: none !important;
+    }
+    .mario-jump {
+      animation: marioJump 1.4s steps(4, end) infinite;
+    }
+    @keyframes marioJump {
+      0%, 100% { transform: translateY(0px); }
+      30% { transform: translateY(-22px); }
+      50% { transform: translateY(-28px); }
+      80% { transform: translateY(-4px); }
+    }
+    .qblock-bump {
+      animation: qblockBump 1.4s steps(2, end) infinite;
+    }
+    @keyframes qblockBump {
+      0%, 38%, 100% { transform: translateY(0px); }
+      45%, 55% { transform: translateY(-8px); }
+    }
+    .coin-pop {
+      animation: coinPop 1.4s ease-out infinite;
+    }
+    @keyframes coinPop {
+      0%, 35% { opacity: 0; transform: translateY(8px); }
+      48% { opacity: 1; transform: translateY(-18px); }
+      75% { opacity: 1; transform: translateY(-32px); }
+      100% { opacity: 0; transform: translateY(-40px); }
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-amber-200 selection:text-espresso-900">
+
+  <!-- CANVAS HIỆU ỨNG 8-BIT (BAN ĐÊM / NÚI LỬA / MARIO) -->
+  <canvas id="theme-fx-canvas"></canvas>
+
+  <!-- NHÂN VẬT 8-BIT MARIO + KHỐI ? + XU VÀNG ĐỘNG -->
+  <div id="pixel-mario-wrap" aria-hidden="true">
+    <svg width="110" height="120" viewBox="0 0 22 24" style="shape-rendering: crispEdges;" xmlns="http://www.w3.org/2000/svg">
+      <g class="coin-pop">
+        <rect x="8" y="4" width="6" height="6" fill="#000"/>
+        <rect x="9" y="5" width="4" height="4" fill="#fbd000"/>
+        <rect x="10" y="6" width="1" height="2" fill="#fff"/>
+      </g>
+      <g class="qblock-bump">
+        <rect x="7" y="10" width="8" height="8" fill="#000"/>
+        <rect x="8" y="11" width="6" height="6" fill="#fbd000"/>
+        <rect x="9" y="12" width="4" height="1" fill="#000"/>
+        <rect x="12" y="13" width="1" height="1" fill="#000"/>
+        <rect x="10" y="14" width="2" height="1" fill="#000"/>
+        <rect x="10" y="16" width="1" height="1" fill="#000"/>
+      </g>
+    </svg>
+    <svg class="mario-jump" width="64" height="80" viewBox="0 0 12 16" style="shape-rendering: crispEdges;" xmlns="http://www.w3.org/2000/svg">
+      <rect x="3" y="1" width="5" height="2" fill="#e52521"/>
+      <rect x="2" y="2" width="8" height="1" fill="#e52521"/>
+      <rect x="2" y="3" width="3" height="2" fill="#6b3e1b"/>
+      <rect x="5" y="3" width="4" height="3" fill="#ffcc99"/>
+      <rect x="7" y="3" width="1" height="1" fill="#000"/>
+      <rect x="6" y="5" width="4" height="1" fill="#6b3e1b"/>
+      <rect x="2" y="6" width="8" height="3" fill="#e52521"/>
+      <rect x="4" y="6" width="4" height="5" fill="#049cd8"/>
+      <rect x="3" y="8" width="6" height="3" fill="#049cd8"/>
+      <rect x="4" y="8" width="1" height="1" fill="#fbd000"/>
+      <rect x="7" y="8" width="1" height="1" fill="#fbd000"/>
+      <rect x="1" y="7" width="2" height="2" fill="#ffcc99"/>
+      <rect x="9" y="6" width="2" height="2" fill="#ffcc99"/>
+      <rect x="2" y="11" width="3" height="2" fill="#6b3e1b"/>
+      <rect x="7" y="11" width="3" height="2" fill="#6b3e1b"/>
+    </svg>
+  </div>
+
+  <!-- RỒNG 8-BIT PIXEL ART KHÈ LỬA -->
+  <div id="pixel-dragon-wrap" aria-hidden="true">
+    <svg width="210" height="110" viewBox="0 0 42 22" style="shape-rendering: crispEdges;" xmlns="http://www.w3.org/2000/svg">
+      <g class="dragon-flame-group">
+        <rect class="f-outer" x="14" y="6" width="5" height="2"/>
+        <rect class="f-outer" x="9" y="5" width="6" height="4"/>
+        <rect class="f-outer" x="4" y="4" width="6" height="6"/>
+        <rect class="f-outer" x="1" y="6" width="4" height="3"/>
+        <rect class="f-mid" x="12" y="6" width="6" height="2"/>
+        <rect class="f-mid" x="6" y="5" width="6" height="3"/>
+        <rect class="f-mid" x="3" y="6" width="4" height="2"/>
+        <rect class="f-core" x="13" y="7" width="4" height="1"/>
+        <rect class="f-core" x="7" y="6" width="5" height="1"/>
+        <rect class="f-core dragon-spark-1" x="4" y="4" width="1" height="1"/>
+        <rect class="f-mid dragon-spark-2" x="2" y="8" width="1" height="1"/>
+      </g>
+      <rect class="d-belly" x="23" y="1" width="2" height="2"/>
+      <rect class="d-belly" x="26" y="2" width="1" height="1"/>
+      <rect class="d-body" x="19" y="3" width="8" height="5"/>
+      <rect class="d-body" x="18" y="5" width="2" height="2"/>
+      <rect class="d-dark" x="21" y="4" width="2" height="2"/>
+      <rect class="d-eye" x="21" y="4" width="1" height="1"/>
+      <rect class="d-dark" x="29" y="3" width="6" height="5"/>
+      <rect class="d-body" x="31" y="2" width="5" height="4"/>
+      <rect class="d-dark" x="35" y="1" width="2" height="3"/>
+      <rect class="d-body" x="24" y="8" width="8" height="8"/>
+      <rect class="d-belly" x="23" y="9" width="2" height="6"/>
+      <rect class="d-belly" x="24" y="12" width="2" height="3"/>
+      <rect class="d-body" x="32" y="12" width="5" height="3"/>
+      <rect class="d-body" x="37" y="10" width="2" height="3"/>
+      <rect class="d-belly" x="38" y="8" width="2" height="2"/>
+      <rect class="d-dark" x="24" y="16" width="2" height="3"/>
+      <rect class="d-dark" x="29" y="16" width="2" height="3"/>
+      <rect class="d-belly" x="23" y="18" width="2" height="1"/>
+      <rect class="d-belly" x="28" y="18" width="2" height="1"/>
+    </svg>
+  </div>
+
+  <!-- TOAST CONTAINER -->
+  <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full px-4 pointer-events-none"></div>
+
+  <!-- MODAL CONTAINER -->
+  <div id="modal-root" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/50 backdrop-blur-sm p-4">
+    <div id="modal-box" class="bg-white rounded-2xl shadow-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto border border-cream-200"></div>
+  </div>
+
+  <!-- APP SHELL -->
+  <div id="app" class="min-h-screen flex flex-col md:flex-row"></div>
+
+  <script>
+    /*************************************************************************
+     * VASU CAFE - HỆ THỐNG QUẢN LÝ QUÁN CAFE (SINGLE FILE + LOCALSTORAGE)
+     *************************************************************************/
+    const STORAGE_KEY = 'vasu_cafe_data_v1';
+    const THEME_KEY = 'vasu_cafe_theme_v1';
+    const DRAGON_KEY = 'vasu_cafe_dragon_v1';
+    const DENOMINATIONS = [500000, 200000, 100000, 50000, 20000, 10000, 5000, 2000, 1000];
+    let posSearchQuery = '';
+    let tableSearchQuery = '';
+    let inventorySearchQuery = '';
+    let currentTheme = localStorage.getItem(THEME_KEY) || 'default';
+    let showDragon = localStorage.getItem(DRAGON_KEY) !== '0';
+
+    const ALL_PERMISSIONS = [
+      { key: 'manage_accounts', label: 'Quản lý tài khoản & phân quyền' },
+      { key: 'manage_tables', label: 'Thêm / xóa / sửa số bàn' },
+      { key: 'manage_menu', label: 'Thêm / xóa / sửa món uống' },
+      { key: 'manage_recipes', label: 'Thêm / xóa / sửa & gửi công thức' },
+      { key: 'manage_shifts', label: 'Chỉnh sửa lịch & giờ vào/ra nhân viên' },
+      { key: 'view_edit_revenue', label: 'Xem & sửa doanh thu ca' },
+      { key: 'manage_inventory', label: 'Quản lý kho hàng (Nhập / Bán ra)' },
+      { key: 'barista_checkin_photo', label: 'Điểm danh + chụp ảnh quầy' },
+      { key: 'view_recipes', label: 'Xem công thức pha chế' },
+      { key: 'count_cash', label: 'Đếm tiền mệnh giá & sổ thu/chi ca' },
+      { key: 'pos_order', label: 'Gọi món theo bàn & thanh toán' },
+      { key: 'waiter_checkin', label: 'Điểm danh vào/ra ca' }
+    ];
+
+    function localDateStr(d = new Date()) {
+      const pad = x => String(x).padStart(2, '0');
+      return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+    }
+
+    function getSeedData(includeDemo = false) {
+      const today = localDateStr();
+      const nowIso = new Date().toISOString();
+      const users = [
+        {
+          id: 'u-admin', username: 'admin', password: '123', name: 'Admin chính', phone: '',
+          role: 'admin', isMainAdmin: true, status: 'active', hourlyRate: 0,
+          permissions: ALL_PERMISSIONS.map(p => p.key)
+        }
+      ];
+      if (includeDemo) {
+        users.push(
+          {
+            id: 'u-sub', username: 'subadmin', password: '123', name: 'Admin phụ', phone: '0901000001',
+            role: 'subadmin', isMainAdmin: false, status: 'active', hourlyRate: 0,
+            permissions: ['manage_tables', 'manage_menu', 'manage_recipes', 'manage_shifts', 'view_edit_revenue', 'manage_inventory']
+          },
+          {
+            id: 'u-bar', username: 'phache', password: '123', name: 'Lê Hoàng (Pha chế)', phone: '0901000002',
+            role: 'barista', isMainAdmin: false, status: 'active', hourlyRate: 24000,
+            permissions: ['barista_checkin_photo', 'view_recipes', 'count_cash']
+          },
+          {
+            id: 'u-wait', username: 'phucvu', password: '123', name: 'Trần Lan (Phục vụ)', phone: '0901000003',
+            role: 'waiter', isMainAdmin: false, status: 'active', hourlyRate: 23000,
+            permissions: ['pos_order', 'waiter_checkin']
+          }
+        );
+      }
+      return {
+        isLoggedIn: false,
+        currentUserId: 'u-admin',
+        activeTab: null,
+        selectedTableId: null,
+        users,
+        tables: includeDemo ? [
+          { id: 't-1', name: 'Bàn 1', area: 'Trong nhà', status: 'available', items: [] },
+          { id: 't-2', name: 'Bàn 2', area: 'Trong nhà', status: 'occupied', items: [{ menuId: 'm-1', name: 'Cà phê sữa đá', price: 29000, qty: 2, note: '' }] },
+          { id: 't-3', name: 'Bàn 3', area: 'Ngoài trời', status: 'available', items: [] },
+          { id: 't-4', name: 'Mang về 1', area: 'Mang về', status: 'available', items: [] }
+        ] : [],
+        menu: includeDemo ? [
+          {
+            id: 'm-1', name: 'Cà phê sữa đá', category: 'Cà phê', price: 29000, color: '#4A3126', active: true, sentToBarista: true,
+            recipe: { ingredients: [{ name: 'Cà phê phin', qty: '25', unit: 'g' }, { name: 'Sữa đặc', qty: '35', unit: 'ml' }], steps: 'Chiết xuất cà phê, khuấy đều với sữa đặc và thêm đá.', note: 'Ít ngọt nếu khách yêu cầu' }
+          },
+          {
+            id: 'm-2', name: 'Trà đào cam sả', category: 'Trà trái cây', price: 39000, color: '#D97706', active: true, sentToBarista: true,
+            recipe: { ingredients: [{ name: 'Cốt trà đào', qty: '120', unit: 'ml' }, { name: 'Syrup cam sả', qty: '20', unit: 'ml' }], steps: 'Lắc đều với đá, trang trí lát cam và đào miếng.', note: '' }
+          }
+        ] : [],
+        shifts: [],
+        photoLogs: [],
+        cashCounts: {
+          500000: 0, 200000: 0, 100000: 0, 50000: 0, 20000: 0, 10000: 0, 5000: 0, 2000: 0, 1000: 0
+        },
+        transactions: [],
+        shiftRevenues: includeDemo ? [
+          {
+            id: 'sr-demo-1',
+            date: today,
+            shiftName: 'Ca Sáng (Pha chế)',
+            staffName: 'Lê Hoàng (Pha chế)',
+            staffId: 'u-bar',
+            staffRole: 'barista',
+            createdAt: nowIso,
+            cashTotal: 650000,
+            transferTotal: 420000,
+            orderCount: 18,
+            cashDiff: 0,
+            note: 'Chốt ca mẫu 24h'
+          }
+        ] : [],
+        soldItems: [],
+        inventory: includeDemo ? [
+          { id: 'inv-1', name: 'Hạt cà phê rang', unit: 'kg', importedQty: 20, soldQty: 6, note: 'Rang mộc' },
+          { id: 'inv-2', name: 'Sữa tươi không đường', unit: 'hộp', importedQty: 48, soldQty: 15, note: '1L/hộp' }
+        ] : [],
+        shiftClosingNote: ''
+      };
+    }
+
+    let state = loadState();
+
+    function pruneOldTransactions(s) {
+      if (!s || !Array.isArray(s.transactions)) return;
+      const today = localDateStr();
+      s.transactions = s.transactions.filter(t => !t.date || t.date === today);
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (typeof parsed.isLoggedIn !== 'boolean') parsed.isLoggedIn = false;
+          if (!Array.isArray(parsed.soldItems)) parsed.soldItems = [];
+          if (!Array.isArray(parsed.inventory)) parsed.inventory = [];
+          if (!Array.isArray(parsed.shiftRevenues)) parsed.shiftRevenues = [];
+          if (!Array.isArray(parsed.transactions)) parsed.transactions = [];
+          pruneOldTransactions(parsed);
+          return parsed;
+        }
+      } catch (e) { console.error(e); }
+      const seed = getSeedData(false);
+      saveState(seed);
+      return seed;
+    }
+
+    function saveState(s = state) {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(s)); } catch (e) { console.error(e); }
+    }
+
+    function escapeHtml(str = '') {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    /*************************************************************************
+     * THEME 8-BIT & HIỆU ỨNG CANVAS (BAN ĐÊM / NÚI LỬA / MARIO)
+     *************************************************************************/
+    let fxParticles = [];
+    let fxAnimId = null;
+    let fxResizeBound = false;
+    let fxCanvasRef = null;
+
+    function applyTheme(theme) {
+      currentTheme = ['default', 'night', 'volcano', 'mario'].includes(theme) ? theme : 'default';
+      localStorage.setItem(THEME_KEY, currentTheme);
+      document.body.classList.remove('theme-night', 'theme-volcano', 'theme-mario', 'dragon-hidden');
+      if (currentTheme === 'night') document.body.classList.add('theme-night');
+      if (currentTheme === 'volcano') document.body.classList.add('theme-volcano');
+      if (currentTheme === 'mario') document.body.classList.add('theme-mario');
+      if (!showDragon) document.body.classList.add('dragon-hidden');
+      initThemeCanvas();
+    }
+
+    function toggleDragon() {
+      showDragon = !showDragon;
+      localStorage.setItem(DRAGON_KEY, showDragon ? '1' : '0');
+      document.body.classList.toggle('dragon-hidden', !showDragon);
+      render();
+      toast(showDragon ? 'Đã bật nhân vật 8-Bit!' : 'Đã tạm ẩn nhân vật 8-Bit');
+    }
+
+    function setTheme(theme) {
+      applyTheme(theme);
+      render();
+      const label = theme === 'night' ? '8-Bit Ban đêm' : theme === 'volcano' ? '8-Bit Núi lửa' : theme === 'mario' ? '8-Bit Mario' : 'Mặc định (Cafe)';
+      toast(`Đã chuyển giao diện: ${label}`);
+    }
+
+    function renderThemeSwitcher(compact = false) {
+      const btnClass = (t) => {
+        const active = currentTheme === t;
+        if (active) return 'bg-ambercafe-500 text-white shadow-sm';
+        return 'opacity-70 hover:opacity-100';
+      };
+      const is8Bit = currentTheme === 'night' || currentTheme === 'volcano' || currentTheme === 'mario';
+      return `
+        <div class="inline-flex items-center gap-0.5 p-1 rounded-xl border border-cream-200 bg-cream-100/80 text-xs font-semibold">
+          <button type="button" onclick="setTheme('default')" title="Giao diện Cafe mặc định" class="px-2 py-1 rounded-lg transition flex items-center gap-1 ${btnClass('default')}">
+            <span>☕</span>${compact ? '' : '<span class="hidden sm:inline">Cafe</span>'}
+          </button>
+          <button type="button" onclick="setTheme('night')" title="8-Bit Ban đêm" class="px-2 py-1 rounded-lg transition flex items-center gap-1 ${btnClass('night')}">
+            <span>🌙</span>${compact ? '' : '<span class="hidden sm:inline">Đêm</span>'}
+          </button>
+          <button type="button" onclick="setTheme('volcano')" title="8-Bit Núi lửa" class="px-2 py-1 rounded-lg transition flex items-center gap-1 ${btnClass('volcano')}">
+            <span>🌋</span>${compact ? '' : '<span class="hidden sm:inline">Lửa</span>'}
+          </button>
+          <button type="button" onclick="setTheme('mario')" title="8-Bit Mario" class="px-2 py-1 rounded-lg transition flex items-center gap-1 ${btnClass('mario')}">
+            <span>🍄</span>${compact ? '' : '<span class="hidden sm:inline">Mario</span>'}
+          </button>
+          ${is8Bit ? `
+            <button type="button" onclick="toggleDragon()" title="${showDragon ? 'Ẩn nhân vật 8-Bit' : 'Hiện nhân vật 8-Bit'}" class="px-2 py-1 rounded-lg transition flex items-center gap-1 ${showDragon ? 'bg-rose-500/80 text-white' : 'opacity-50 hover:opacity-100'}">
+              <span>${currentTheme === 'mario' ? '⭐' : '🐉'}</span>
+            </button>
+          ` : ''}
+        </div>
+      `;
+    }
+
+    function initThemeCanvas() {
+      const canvas = document.getElementById('theme-fx-canvas');
+      if (!canvas) return;
+      fxCanvasRef = canvas;
+      if (fxAnimId) { cancelAnimationFrame(fxAnimId); fxAnimId = null; }
+      const ctx = canvas.getContext('2d');
+      if (currentTheme === 'default') {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        return;
+      }
+
+      function resize() {
+        if (!fxCanvasRef) return;
+        fxCanvasRef.width = window.innerWidth;
+        fxCanvasRef.height = window.innerHeight;
+      }
+      resize();
+      if (!fxResizeBound) {
+        window.addEventListener('resize', resize);
+        fxResizeBound = true;
+      }
+
+      fxParticles = [];
+      const count = currentTheme === 'night' ? 75 : currentTheme === 'mario' ? 14 : 55;
+      for (let i = 0; i < count; i++) {
+        fxParticles.push({
+          x: Math.random() * canvas.width,
+          y: currentTheme === 'mario' ? (Math.random() * canvas.height * 0.55 + 20) : Math.random() * canvas.height,
+          size: currentTheme === 'night' ? (Math.random() > 0.7 ? 3 : 2) : currentTheme === 'mario' ? (Math.random() * 24 + 28) : (Math.random() * 4 + 2),
+          speedY: currentTheme === 'night' ? (Math.random() * 0.25 + 0.05) : currentTheme === 'mario' ? 0 : -(Math.random() * 1.4 + 0.4),
+          speedX: currentTheme === 'night' ? 0 : currentTheme === 'mario' ? -(Math.random() * 0.5 + 0.25) : (Math.random() - 0.5) * 0.6,
+          alpha: Math.random() * 0.7 + 0.3,
+          phase: Math.random() * Math.PI * 2
+        });
+      }
+
+      function loop() {
+        if (currentTheme === 'default') return;
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        if (currentTheme === 'night') {
+          const mx = canvas.width - 90;
+          const my = 70;
+          ctx.fillStyle = '#fde68a';
+          ctx.fillRect(mx, my, 36, 36);
+          ctx.fillStyle = '#0b1026';
+          ctx.fillRect(mx + 14, my - 4, 30, 30);
+
+          fxParticles.forEach(p => {
+            p.phase += 0.04;
+            const a = 0.25 + 0.75 * Math.abs(Math.sin(p.phase));
+            ctx.fillStyle = `rgba(224, 231, 255, ${a})`;
+            ctx.fillRect(Math.floor(p.x), Math.floor(p.y), p.size, p.size);
+            p.y += p.speedY;
+            if (p.y > canvas.height) { p.y = 0; p.x = Math.random() * canvas.width; }
+          });
+        } else if (currentTheme === 'volcano') {
+          const grad = ctx.createLinearGradient(0, canvas.height - 140, 0, canvas.height);
+          grad.addColorStop(0, 'rgba(234, 88, 12, 0)');
+          grad.addColorStop(1, 'rgba(234, 88, 12, 0.28)');
+          ctx.fillStyle = grad;
+          ctx.fillRect(0, canvas.height - 140, canvas.width, 140);
+
+          fxParticles.forEach(p => {
+            const colors = ['#f97316', '#fb923c', '#facc15', '#ef4444'];
+            ctx.fillStyle = colors[Math.floor(p.phase) % colors.length];
+            ctx.globalAlpha = p.alpha;
+            ctx.fillRect(Math.floor(p.x), Math.floor(p.y), p.size, p.size);
+            ctx.globalAlpha = 1;
+            p.y += p.speedY;
+            p.x += p.speedX;
+            p.phase += 0.08;
+            if (p.y < -10) { p.y = canvas.height + 5; p.x = Math.random() * canvas.width; }
+          });
+        } else if (currentTheme === 'mario') {
+          fxParticles.forEach(p => {
+            const x = Math.floor(p.x);
+            const y = Math.floor(p.y);
+            const s = Math.floor(p.size / 3);
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.88)';
+            ctx.fillRect(x, y + s, s * 3, s);
+            ctx.fillRect(x + s * 0.5, y, s * 2, s);
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.12)';
+            ctx.fillRect(x, y + s * 2, s * 3, 2);
+            p.x += p.speedX;
+            if (p.x < -s * 4) { p.x = canvas.width + 20; p.y = Math.random() * canvas.height * 0.55 + 20; }
+          });
+
+          const px = 28;
+          const py = canvas.height - 96;
+          ctx.fillStyle = '#000';
+          ctx.fillRect(px - 2, py - 2, 52, 22);
+          ctx.fillRect(px + 2, py + 18, 44, 80);
+          ctx.fillStyle = '#43b047';
+          ctx.fillRect(px, py, 48, 18);
+          ctx.fillRect(px + 4, py + 20, 40, 76);
+          ctx.fillStyle = '#86efac';
+          ctx.fillRect(px + 6, py + 2, 8, 14);
+          ctx.fillRect(px + 10, py + 22, 6, 72);
+        }
+        fxAnimId = requestAnimationFrame(loop);
+      }
+      loop();
+    }
+
+    function fmtMoney(n) {
+      return Number(n || 0).toLocaleString('vi-VN') + 'đ';
+    }
+    function nowTimeStr() {
+      const d = new Date();
+      return d.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
+    }
+    function nowFullStr() {
+      const d = new Date();
+      return d.toLocaleString('vi-VN', { hour12: false });
+    }
+    function isoLocalNow() {
+      const d = new Date();
+      const pad = x => String(x).padStart(2, '0');
+      return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    }
+    function uid(prefix = 'id') {
+      return prefix + '-' + Math.random().toString(36).slice(2, 9);
+    }
+
+    function getCurrentUser() {
+      return state.users.find(u => u.id === state.currentUserId) || state.users[0];
+    }
+    function getRoleLabel(role) {
+      return { admin: 'Admin chính', subadmin: 'Admin phụ', barista: 'Pha chế', waiter: 'Phục vụ' }[role] || role;
+    }
+    function getRoleBadge(role) {
+      if (role === 'admin') return 'bg-espresso-900 text-amber-300';
+      if (role === 'subadmin') return 'bg-amber-100 text-amber-800 border border-amber-300';
+      if (role === 'barista') return 'bg-emerald-100 text-emerald-800';
+      return 'bg-sky-100 text-sky-800';
+    }
+
+    function toast(msg, type = 'success') {
+      const el = document.createElement('div');
+      const colors = type === 'error' ? 'bg-rose-600 text-white' : type === 'warn' ? 'bg-amber-600 text-white' : 'bg-espresso-900 text-cream-50';
+      el.className = `${colors} px-4 py-3 rounded-xl shadow-lg text-sm font-medium flex items-center gap-2 pointer-events-auto transition-all`;
+      el.innerHTML = `<i data-lucide="${type === 'error' ? 'alert-circle' : 'check-circle-2'}" class="w-4 h-4 shrink-0"></i><span>${escapeHtml(msg)}</span>`;
+      document.getElementById('toast-container').appendChild(el);
+      lucide.createIcons();
+      setTimeout(() => { el.classList.add('opacity-0', 'translate-x-4'); setTimeout(() => el.remove(), 250); }, 2600);
+    }
+
+    function openModal(html, maxW = 'max-w-lg') {
+      const root = document.getElementById('modal-root');
+      const box = document.getElementById('modal-box');
+      box.className = `bg-white rounded-2xl shadow-2xl w-full ${maxW} max-h-[90vh] overflow-y-auto border border-cream-200`;
+      box.innerHTML = html;
+      root.classList.remove('hidden');
+      root.classList.add('flex');
+      lucide.createIcons();
+    }
+    function closeModal() {
+      const root = document.getElementById('modal-root');
+      root.classList.add('hidden');
+      root.classList.remove('flex');
+    }
+    document.getElementById('modal-root').addEventListener('click', (e) => {
+      if (e.target.id === 'modal-root') closeModal();
+    });
+
+    function isUserWorking(userId) {
+      return state.shifts.some(s => s.userId === userId && s.status === 'working');
+    }
+
+    function getNavItems(user) {
+      if (user.role === 'admin' || user.role === 'subadmin') {
+        const items = [
+          { id: 'admin-overview', label: 'Tổng quan', icon: 'layout-dashboard' },
+          { id: 'admin-revenue', label: 'Doanh thu ca', icon: 'bar-chart-3' },
+          { id: 'admin-tables', label: 'Quản lý bàn', icon: 'grid-2x2' },
+          { id: 'admin-menu', label: 'Món & Công thức', icon: 'coffee' },
+          { id: 'admin-shifts', label: 'Chấm công nhân viên', icon: 'clock' },
+        ];
+        if (user.role === 'admin' || user.permissions.includes('manage_inventory')) {
+          items.splice(2, 0, { id: 'admin-inventory', label: 'Kho hàng (Nhập/Bán)', icon: 'package' });
+        }
+        if (user.role === 'admin' || user.permissions.includes('manage_accounts')) {
+          items.splice(1, 0, { id: 'admin-accounts', label: 'Tài khoản & Quyền', icon: 'users' });
+        }
+        return items;
+      }
+      const working = isUserWorking(user.id);
+      if (user.role === 'barista') {
+        return [
+          { id: 'barista-checkin', label: 'Điểm danh & Ảnh', icon: 'camera', locked: false },
+          { id: 'barista-recipes', label: 'Công thức Admin', icon: 'book-open', locked: !working },
+          { id: 'barista-revenue', label: 'Doanh thu & Đếm tiền', icon: 'banknote', locked: !working }
+        ];
+      }
+      return [
+        { id: 'waiter-checkin', label: 'Điểm danh ca', icon: 'clock', locked: false },
+        { id: 'waiter-pos', label: 'Gọi món theo bàn', icon: 'utensils', locked: !working }
+      ];
+    }
+
+    function switchUser(userId) {
+      state.currentUserId = userId;
+      const u = getCurrentUser();
+      state.activeTab = getNavItems(u)[0].id;
+      saveState();
+      render();
+      toast(`Đã chuyển sang vai trò: ${u.name}`);
+    }
+
+    function setTab(tabId) {
+      const user = getCurrentUser();
+      const navItem = getNavItems(user).find(n => n.id === tabId);
+      if (navItem && navItem.locked) {
+        toast('Vui lòng điểm danh vào ca trước khi sử dụng chức năng này!', 'warn');
+        return;
+      }
+      state.activeTab = tabId;
+      saveState();
+      render();
+    }
+
+    /*************************************************************************
+     * TÍNH TOÁN DOANH THU 24H (PHA CHẾ), DOANH THU 1 NĂM & REALTIME PHỤC VỤ
+     *************************************************************************/
+    function isBaristaShiftRevenue(r) {
+      if (!r) return false;
+      if (r.staffRole === 'barista') return true;
+      if (r.staffId) {
+        const u = state.users.find(x => x.id === r.staffId);
+        if (u) return u.role === 'barista';
+      }
+      const staffName = String(r.staffName || '').toLowerCase();
+      if (staffName.includes('pha chế') || staffName.includes('barista')) return true;
+      const byName = state.users.find(x => x.name === r.staffName);
+      return byName ? byName.role === 'barista' : false;
+    }
+
+    function getShiftRevenueTimestamp(r) {
+      if (r.createdAt) {
+        const ts = new Date(r.createdAt).getTime();
+        if (!isNaN(ts)) return ts;
+      }
+      if (r.date) {
+        const ts = new Date(`${r.date}T23:59:59`).getTime();
+        if (!isNaN(ts)) return ts;
+      }
+      return 0;
+    }
+
+    function getBaristaRevenue24h() {
+      const cutoff = Date.now() - 24 * 60 * 60 * 1000;
+      const list = (state.shiftRevenues || []).filter(r => {
+        if (!isBaristaShiftRevenue(r)) return false;
+        const ts = getShiftRevenueTimestamp(r);
+        return ts >= cutoff;
+      });
+      const cash = list.reduce((s, r) => s + Number(r.cashTotal || 0), 0);
+      const transfer = list.reduce((s, r) => s + Number(r.transferTotal || 0), 0);
+      return { cash, transfer, total: cash + transfer, count: list.length };
+    }
+
+    function getYearlyRevenue(year = new Date().getFullYear()) {
+      const yearStr = String(year);
+      const months = Array.from({ length: 12 }, (_, idx) => ({
+        month: idx + 1,
+        label: `T${idx + 1}`,
+        cash: 0,
+        transfer: 0,
+        total: 0,
+        count: 0
+      }));
+
+      let totalCash = 0;
+      let totalTransfer = 0;
+      let shiftCount = 0;
+
+      (state.shiftRevenues || []).forEach(r => {
+        const dStr = String(r.date || '');
+        if (!dStr.startsWith(yearStr + '-')) return;
+        const mIdx = Number(dStr.slice(5, 7)) - 1;
+        const cash = Number(r.cashTotal || 0);
+        const transfer = Number(r.transferTotal || 0);
+        totalCash += cash;
+        totalTransfer += transfer;
+        shiftCount += 1;
+        if (mIdx >= 0 && mIdx < 12) {
+          months[mIdx].cash += cash;
+          months[mIdx].transfer += transfer;
+          months[mIdx].total += cash + transfer;
+          months[mIdx].count += 1;
+        }
+      });
+
+      return {
+        year,
+        cash: totalCash,
+        transfer: totalTransfer,
+        total: totalCash + totalTransfer,
+        shiftCount,
+        months
+      };
+    }
+
+    function getWaiterRealtimeRevenueToday() {
+      pruneOldTransactions(state);
+      const today = localDateStr();
+      const list = (state.transactions || []).filter(t => {
+        const isToday = !t.date || t.date === today;
+        if (!isToday) return false;
+        if (t.createdByRole === 'waiter') return true;
+        if (!t.createdByRole && t.createdBy && String(t.createdBy).toLowerCase().includes('phục vụ')) return true;
+        const creator = state.users.find(u => u.name === t.createdBy);
+        return creator ? creator.role === 'waiter' : false;
+      });
+      const cash = list.filter(t => t.method === 'cash').reduce((s, t) => s + Number(t.amount || 0), 0);
+      const transfer = list.filter(t => t.method === 'transfer').reduce((s, t) => s + Number(t.amount || 0), 0);
+      return { cash, transfer, total: cash + transfer, count: list.length, list: list.slice().reverse() };
+    }
+
+    function renderSubAdminWaiterRealtimeCard() {
+      const user = getCurrentUser();
+      if (user.role !== 'subadmin') return '';
+      const rt = getWaiterRealtimeRevenueToday();
+
+      return `
+        <div class="bg-white rounded-2xl p-5 border border-emerald-300 shadow-sm mb-6">
+          <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+            <div class="flex items-center gap-2.5">
+              <div class="w-9 h-9 rounded-xl bg-emerald-100 text-emerald-800 flex items-center justify-center">
+                <i data-lucide="activity" class="w-5 h-5"></i>
+              </div>
+              <div>
+                <h3 class="font-bold text-espresso-900">Doanh thu thời gian thực (Phục vụ hôm nay)</h3>
+                <p class="text-[11px] text-stone-500">Chỉ hiển thị cho Admin phụ • Tự động xóa khi qua 12 giờ đêm (00:00)</p>
+              </div>
+            </div>
+            <span class="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 text-[11px] font-bold">
+              ${rt.count} giao dịch hôm nay
+            </span>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-4">
+            <div class="p-3.5 rounded-xl bg-cream-50 border border-cream-200">
+              <div class="text-xs font-semibold text-emerald-700">Tiền mặt (TM)</div>
+              <div class="text-lg font-extrabold text-emerald-700 mt-0.5">${fmtMoney(rt.cash)}</div>
+            </div>
+            <div class="p-3.5 rounded-xl bg-cream-50 border border-cream-200">
+              <div class="text-xs font-semibold text-sky-700">Chuyển khoản (CK)</div>
+              <div class="text-lg font-extrabold text-sky-700 mt-0.5">${fmtMoney(rt.transfer)}</div>
+            </div>
+            <div class="p-3.5 rounded-xl bg-amber-50 border border-amber-200">
+              <div class="text-xs font-semibold text-ambercafe-600">Tổng cộng (TM + CK)</div>
+              <div class="text-lg font-extrabold text-espresso-900 mt-0.5">${fmtMoney(rt.total)}</div>
+            </div>
+          </div>
+
+          <div class="space-y-2 max-h-64 overflow-y-auto pr-1">
+            ${rt.list.length === 0 ? `
+              <div class="text-xs text-stone-400 text-center py-6 bg-cream-50 rounded-xl border border-dashed border-cream-200">
+                Chưa có giao dịch thanh toán nào từ Phục vụ trong hôm nay (${localDateStr()}).
+              </div>
+            ` : rt.list.map(t => `
+              <div class="flex items-center justify-between gap-2 p-3 rounded-xl bg-cream-50 border border-cream-200">
+                <div class="min-w-0">
+                  <div class="text-sm font-semibold text-espresso-900 truncate">${escapeHtml(t.note || 'Thanh toán bàn')}</div>
+                  <div class="text-xs text-stone-500 mt-0.5">${escapeHtml(t.time || '')} • ${escapeHtml(t.createdBy || 'Phục vụ')}</div>
+                </div>
+                <div class="text-right shrink-0">
+                  <div class="font-bold text-sm ${t.method === 'cash' ? 'text-emerald-700' : 'text-sky-700'}">${fmtMoney(t.amount)}</div>
+                  <div class="text-[10px] font-semibold uppercase ${t.method === 'cash' ? 'text-emerald-700' : 'text-sky-700'}">${t.method === 'cash' ? 'Tiền mặt' : 'Chuyển khoản'}</div>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderYearlyRevenueBreakdown(yearly) {
+      const maxMonth = Math.max(1, ...yearly.months.map(m => m.total));
+      return `
+        <div class="bg-white rounded-2xl p-5 border border-amber-200 shadow-sm mb-6">
+          <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+            <div class="flex items-center gap-2.5">
+              <div class="w-9 h-9 rounded-xl bg-amber-100 text-amber-800 flex items-center justify-center">
+                <i data-lucide="calendar-range" class="w-5 h-5"></i>
+              </div>
+              <div>
+                <h3 class="font-bold text-espresso-900">Doanh thu 1 năm (${yearly.year}) theo tháng</h3>
+                <p class="text-[11px] text-stone-500">Tổng hợp từ lịch sử chốt ca trong năm • ${yearly.shiftCount} ca đã chốt</p>
+              </div>
+            </div>
+            <div class="flex flex-wrap items-center gap-2 text-xs">
+              <span class="px-2.5 py-1 rounded-lg bg-emerald-100 text-emerald-800 font-bold">TM: ${fmtMoney(yearly.cash)}</span>
+              <span class="px-2.5 py-1 rounded-lg bg-sky-100 text-sky-800 font-bold">CK: ${fmtMoney(yearly.transfer)}</span>
+              <span class="px-2.5 py-1 rounded-lg bg-espresso-900 text-amber-300 font-extrabold">Tổng: ${fmtMoney(yearly.total)}</span>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-2.5">
+            ${yearly.months.map(m => {
+              const pct = m.total > 0 ? Math.max(8, Math.round((m.total / maxMonth) * 100)) : 0;
+              return `
+                <div class="p-3 rounded-xl bg-cream-50 border border-cream-200">
+                  <div class="flex items-center justify-between text-xs mb-1">
+                    <span class="font-bold text-espresso-900">Tháng ${m.month}</span>
+                    <span class="text-[10px] text-stone-500">${m.count} ca</span>
+                  </div>
+                  <div class="text-sm font-extrabold text-ambercafe-600 truncate">${fmtMoney(m.total)}</div>
+                  <div class="text-[10px] text-stone-500 truncate mt-0.5">TM ${fmtMoney(m.cash)} • CK ${fmtMoney(m.transfer)}</div>
+                  <div class="w-full h-1.5 rounded-full bg-cream-200 mt-2 overflow-hidden">
+                    <div class="h-full bg-ambercafe-500" style="width:${pct}%"></div>
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    /*************************************************************************
+     * LOGIN & LOGOUT
+     *************************************************************************/
+    let loginErrorMsg = '';
+
+    function toggleLoginPassword() {
+      const input = document.getElementById('login-password');
+      const icon = document.getElementById('login-eye-icon');
+      if (!input || !icon) return;
+      const isPass = input.type === 'password';
+      input.type = isPass ? 'text' : 'password';
+      icon.setAttribute('data-lucide', isPass ? 'eye-off' : 'eye');
+      lucide.createIcons();
+    }
+
+    function handleLogin(e) {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      const username = (fd.get('username') || '').trim();
+      const password = fd.get('password') || '';
+
+      const found = state.users.find(u => u.username === username && u.password === password);
+      if (!found) {
+        loginErrorMsg = 'Sai tên đăng nhập hoặc mật khẩu. Vui lòng thử lại!';
+        toast(loginErrorMsg, 'error');
+        render();
+        return;
+      }
+      if (found.status !== 'active') {
+        loginErrorMsg = 'Tài khoản này đã bị khóa. Vui lòng liên hệ Admin!';
+        toast(loginErrorMsg, 'error');
+        render();
+        return;
+      }
+
+      loginErrorMsg = '';
+      state.currentUserId = found.id;
+      state.isLoggedIn = true;
+      const navs = getNavItems(found);
+      state.activeTab = navs[0]?.id || null;
+      saveState();
+      render();
+      toast(`Đăng nhập thành công! Xin chào ${found.name}`);
+    }
+
+    function seedDemoFromLogin() {
+      const seeded = getSeedData(true);
+      seeded.isLoggedIn = false;
+      state = seeded;
+      saveState();
+      render();
+      toast('Đã nạp dữ liệu mẫu (Admin phụ, Pha chế, Phục vụ, Bàn, Món, Kho, Chốt ca 24h)');
+    }
+
+    function logout() {
+      state.isLoggedIn = false;
+      loginErrorMsg = '';
+      saveState();
+      closeModal();
+      render();
+      toast('Đã đăng xuất khỏi hệ thống');
+    }
+
+    function renderLoginScreen() {
+      return `
+        <div class="min-h-screen w-full flex flex-col items-center justify-center p-4 relative overflow-hidden">
+          <div class="mb-4 z-10">${renderThemeSwitcher(false)}</div>
+
+          <div class="relative w-full max-w-md bg-white rounded-3xl shadow-2xl border border-cream-200 overflow-hidden z-10">
+            <div class="bg-espresso-900 text-cream-50 px-6 py-8 text-center">
+              <div class="w-16 h-16 mx-auto rounded-2xl bg-ambercafe-500 text-white flex items-center justify-center shadow-lg mb-3">
+                <i data-lucide="coffee" class="w-9 h-9"></i>
+              </div>
+              <h1 class="text-2xl font-extrabold tracking-tight">VASU CAFE</h1>
+              <p class="text-xs text-cream-200/80 mt-1">Hệ thống Quản lý Quán Cafe • Web & Mobile</p>
+            </div>
+
+            <form onsubmit="handleLogin(event)" class="p-6 space-y-4">
+              ${loginErrorMsg ? `
+                <div class="flex items-start gap-2.5 p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-medium">
+                  <i data-lucide="alert-circle" class="w-4 h-4 shrink-0 mt-0.5"></i>
+                  <span>${escapeHtml(loginErrorMsg)}</span>
+                </div>
+              ` : ''}
+
+              <div>
+                <label class="block text-xs font-semibold text-stone-600 mb-1.5">Tên đăng nhập</label>
+                <div class="relative">
+                  <i data-lucide="user" class="w-4 h-4 text-stone-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                  <input
+                    name="username"
+                    type="text"
+                    required
+                    autocomplete="username"
+                    placeholder="Nhập tên đăng nhập..."
+                    class="w-full pl-10 pr-4 py-3 rounded-xl border border-cream-200 bg-cream-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-ambercafe-500/40 text-sm transition"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label class="block text-xs font-semibold text-stone-600 mb-1.5">Mật khẩu</label>
+                <div class="relative">
+                  <i data-lucide="lock" class="w-4 h-4 text-stone-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                  <input
+                    id="login-password"
+                    name="password"
+                    type="password"
+                    required
+                    autocomplete="current-password"
+                    placeholder="Nhập mật khẩu..."
+                    class="w-full pl-10 pr-11 py-3 rounded-xl border border-cream-200 bg-cream-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-ambercafe-500/40 text-sm transition"
+                  />
+                  <button
+                    type="button"
+                    onclick="toggleLoginPassword()"
+                    class="absolute right-2.5 top-1/2 -translate-y-1/2 p-1.5 rounded-lg text-stone-400 hover:text-espresso-900 hover:bg-cream-200/70 transition"
+                    title="Hiện / ẩn mật khẩu"
+                  >
+                    <i id="login-eye-icon" data-lucide="eye" class="w-4 h-4"></i>
+                  </button>
+                </div>
+              </div>
+
+              <button
+                type="submit"
+                class="w-full py-3.5 rounded-xl bg-espresso-900 hover:bg-espresso-800 text-white font-bold text-sm shadow-lg flex items-center justify-center gap-2 transition active:scale-[0.99]"
+              >
+                <i data-lucide="log-in" class="w-4 h-4"></i>
+                <span>Đăng nhập</span>
+              </button>
+
+              <button
+                type="button"
+                onclick="seedDemoFromLogin()"
+                class="w-full py-2.5 rounded-xl bg-cream-100 hover:bg-cream-200 text-espresso-900 font-semibold text-xs border border-cream-200 flex items-center justify-center gap-1.5 transition"
+              >
+                <i data-lucide="database" class="w-3.5 h-3.5"></i>
+                <span>Nạp tài khoản & dữ liệu mẫu (subadmin / phache / phucvu)</span>
+              </button>
+
+              <div class="pt-3 border-t border-cream-200 text-center text-[11px] text-stone-500">
+                Tài khoản Admin mặc định: <b class="text-espresso-900">admin</b> / mật khẩu <b class="text-espresso-900">123</b>
+              </div>
+            </form>
+          </div>
+        </div>
+      `;
+    }
+
+    // Main Render
+    function render() {
+      if (!state.isLoggedIn) {
+        document.getElementById('app').innerHTML = renderLoginScreen();
+        lucide.createIcons();
+        return;
+      }
+
+      const user = getCurrentUser();
+      const navItems = getNavItems(user);
+      const currentNav = navItems.find(n => n.id === state.activeTab);
+      if (!state.activeTab || !currentNav || currentNav.locked) {
+        state.activeTab = navItems[0].id;
+      }
+
+      const sidebarHtml = `
+        <aside class="hidden md:flex md:flex-col md:w-64 bg-espresso-900 text-cream-50 shrink-0 min-h-screen sticky top-0 h-screen">
+          <div class="p-5 border-b border-white/10">
+            <div class="flex items-center gap-3">
+              <div class="w-10 h-10 rounded-xl bg-ambercafe-500 text-white flex items-center justify-center shadow-lg">
+                <i data-lucide="coffee" class="w-6 h-6"></i>
+              </div>
+              <div>
+                <h1 class="font-extrabold tracking-tight text-lg leading-none">VASU CAFE</h1>
+                <p class="text-xs text-cream-200/70 mt-1">Quản lý Web & Mobile</p>
+              </div>
+            </div>
+          </div>
+          <nav class="flex-1 p-3 space-y-1 overflow-y-auto">
+            ${navItems.map(n => `
+              <button onclick="setTab('${n.id}')" class="w-full flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition ${n.locked ? 'text-cream-100/40 cursor-not-allowed hover:bg-white/5' : state.activeTab === n.id ? 'bg-ambercafe-500 text-white shadow' : 'text-cream-100/80 hover:bg-white/10'}">
+                <span class="flex items-center gap-3">
+                  <i data-lucide="${n.icon}" class="w-4 h-4"></i>
+                  <span>${n.label}</span>
+                </span>
+                ${n.locked ? `<i data-lucide="lock" class="w-3.5 h-3.5 opacity-70"></i>` : ''}
+              </button>
+            `).join('')}
+          </nav>
+          <div class="p-4 border-t border-white/10 bg-espresso-800/50">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs text-cream-200/70">Đang đăng nhập</span>
+              <button onclick="openRoleSwitcher()" class="text-xs text-amber-300 hover:underline font-medium">Đổi vai trò</button>
+            </div>
+            <div class="font-semibold text-sm truncate">${escapeHtml(user.name)}</div>
+            <div class="mt-1 inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold ${getRoleBadge(user.role)}">${getRoleLabel(user.role)}</div>
+            <button onclick="logout()" class="mt-3 w-full py-2 rounded-xl bg-white/10 hover:bg-rose-600/90 text-cream-50 text-xs font-semibold flex items-center justify-center gap-1.5 transition">
+              <i data-lucide="log-out" class="w-3.5 h-3.5"></i> Đăng xuất
+            </button>
+          </div>
+        </aside>
+      `;
+
+      const mobileHeader = `
+        <header class="md:hidden sticky top-0 z-30 bg-espresso-900 text-cream-50 px-3 py-2.5 flex items-center justify-between shadow-md gap-2">
+          <div class="flex items-center gap-2 min-w-0">
+            <div class="w-8 h-8 rounded-lg bg-ambercafe-500 flex items-center justify-center shrink-0"><i data-lucide="coffee" class="w-5 h-5"></i></div>
+            <div class="min-w-0">
+              <div class="font-bold text-sm leading-tight truncate">VASU CAFE</div>
+              <div class="text-[11px] text-amber-300 truncate">${escapeHtml(user.name)}</div>
+            </div>
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            ${renderThemeSwitcher(true)}
+            <button onclick="openRoleSwitcher()" class="px-2 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-semibold flex items-center gap-1">
+              <i data-lucide="repeat" class="w-3.5 h-3.5"></i>
+            </button>
+            <button onclick="logout()" class="px-2 py-1.5 rounded-lg bg-rose-600/80 hover:bg-rose-600 text-xs font-semibold flex items-center gap-1" title="Đăng xuất">
+              <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
+            </button>
+          </div>
+        </header>
+      `;
+
+      const desktopTopBar = `
+        <div class="hidden md:flex items-center justify-between px-6 py-3.5 bg-white border-b border-cream-200 sticky top-0 z-20 gap-3">
+          <div>
+            <h2 class="text-lg font-bold text-espresso-900">${navItems.find(n => n.id === state.activeTab)?.label || ''}</h2>
+            <p class="text-xs text-stone-500" id="live-clock">${nowFullStr()}</p>
+          </div>
+          <div class="flex items-center gap-3">
+            ${renderThemeSwitcher(false)}
+            <div class="flex items-center gap-1.5">
+              ${state.users.slice(0, 4).map(u => `
+                <button onclick="switchUser('${u.id}')" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold transition border ${u.id === user.id ? 'bg-espresso-900 text-white border-espresso-900' : 'bg-cream-50 text-espresso-800 border-cream-200 hover:bg-cream-100'}">
+                  ${getRoleLabel(u.role)}
+                </button>
+              `).join('')}
+            </div>
+          </div>
+        </div>
+      `;
+
+      const mobileBottomNav = `
+        <nav class="md:hidden fixed bottom-0 inset-x-0 z-30 bg-white border-t border-cream-200 flex justify-around py-1.5 px-1 shadow-[0_-4px_20px_rgba(0,0,0,0.06)] overflow-x-auto no-scrollbar">
+          ${navItems.map(n => `
+            <button onclick="setTab('${n.id}')" class="flex-1 min-w-[60px] flex flex-col items-center justify-center py-1 px-1 rounded-xl text-[10px] font-semibold transition ${n.locked ? 'text-stone-300' : state.activeTab === n.id ? 'text-ambercafe-600 bg-amber-50' : 'text-stone-500'}">
+              <div class="relative">
+                <i data-lucide="${n.icon}" class="w-5 h-5 mb-0.5"></i>
+                ${n.locked ? `<i data-lucide="lock" class="w-2.5 h-2.5 absolute -top-1 -right-1.5 text-stone-400"></i>` : ''}
+              </div>
+              <span class="truncate max-w-full">${n.label}</span>
+            </button>
+          `).join('')}
+        </nav>
+      `;
+
+      document.getElementById('app').innerHTML = `
+        ${sidebarHtml}
+        <div class="flex-1 flex flex-col min-w-0">
+          ${mobileHeader}
+          ${desktopTopBar}
+          <main class="flex-1 p-4 md:p-6 safe-bottom max-w-7xl w-full mx-auto">
+            ${renderTabContent(state.activeTab, user)}
+          </main>
+        </div>
+        ${mobileBottomNav}
+      `;
+      lucide.createIcons();
+    }
+
+    function openRoleSwitcher() {
+      openModal(`
+        <div class="p-5">
+          <div class="flex items-center justify-between mb-4">
+            <h3 class="font-bold text-lg text-espresso-900">Chuyển nhanh tài khoản / Vai trò</h3>
+            <button onclick="closeModal()" class="p-1.5 rounded-lg hover:bg-cream-100"><i data-lucide="x" class="w-5 h-5"></i></button>
+          </div>
+          <div class="mb-4 flex items-center justify-between p-3 rounded-xl bg-cream-50 border border-cream-200">
+            <span class="text-xs font-semibold">Giao diện hiển thị:</span>
+            ${renderThemeSwitcher(false)}
+          </div>
+          <div class="space-y-2.5">
+            ${state.users.map(u => `
+              <button onclick="switchUser('${u.id}'); closeModal();" class="w-full p-3.5 rounded-xl border text-left flex items-center justify-between transition ${u.id === state.currentUserId ? 'border-ambercafe-500 bg-amber-50' : 'border-cream-200 hover:bg-cream-50'}">
+                <div>
+                  <div class="font-semibold text-sm">${escapeHtml(u.name)}</div>
+                  <div class="text-xs text-stone-500 mt-0.5">Tài khoản: <b>${escapeHtml(u.username)}</b> • SĐT: ${escapeHtml(u.phone || '-')}</div>
+                </div>
+                <span class="px-2.5 py-1 rounded-full text-xs font-semibold ${getRoleBadge(u.role)}">${getRoleLabel(u.role)}</span>
+              </button>
+            `).join('')}
+          </div>
+          <div class="mt-4 pt-3 border-t border-cream-200 flex flex-wrap justify-between items-center gap-2 text-xs text-stone-500">
+            <span>Dữ liệu được lưu tự động trên thiết bị (localStorage).</span>
+            <div class="flex items-center gap-3">
+              <button onclick="seedDemoData()" class="text-ambercafe-600 font-semibold hover:underline">Nạp mẫu</button>
+              <button onclick="logout()" class="text-espresso-900 font-semibold hover:underline flex items-center gap-1">
+                <i data-lucide="log-out" class="w-3.5 h-3.5"></i> Đăng xuất
+              </button>
+              <button onclick="resetDemoData()" class="text-rose-600 font-semibold hover:underline">Khôi phục trống</button>
+            </div>
+          </div>
+        </div>
+      `);
+    }
+
+    function seedDemoData() {
+      const currentUserId = state.currentUserId;
+      const isLoggedIn = state.isLoggedIn;
+      state = getSeedData(true);
+      state.isLoggedIn = isLoggedIn;
+      if (state.users.some(u => u.id === currentUserId)) state.currentUserId = currentUserId;
+      state.activeTab = getNavItems(getCurrentUser())[0].id;
+      saveState();
+      closeModal();
+      render();
+      toast('Đã nạp dữ liệu mẫu thành công');
+    }
+
+    function resetDemoData() {
+      state = getSeedData(false);
+      saveState();
+      closeModal();
+      render();
+      toast('Đã khôi phục dữ liệu trống ban đầu');
+    }
+
+    function renderTabContent(tab, user) {
+      switch (tab) {
+        case 'admin-overview': return renderAdminOverview();
+        case 'admin-accounts': return renderAdminAccounts();
+        case 'admin-tables': return renderAdminTables();
+        case 'admin-menu': return renderAdminMenu();
+        case 'admin-shifts': return renderAdminShifts();
+        case 'admin-revenue': return renderAdminRevenue();
+        case 'admin-inventory': return renderAdminInventory();
+        case 'barista-checkin': return renderBaristaCheckin(user);
+        case 'barista-recipes': return renderBaristaRecipes();
+        case 'barista-revenue': return renderBaristaRevenue(user);
+        case 'waiter-pos': return renderWaiterPOS(user);
+        case 'waiter-checkin': return renderWaiterCheckin(user);
+        default: return renderAdminOverview();
+      }
+    }
+
+    /*************************************************************************
+     * BIỂU ĐỒ DOANH SỐ MÓN BÁN CHẠY (CHỈ HIỂN THỊ CHO ADMIN CHÍNH)
+     *************************************************************************/
+    function renderTopSellingChart() {
+      const user = getCurrentUser();
+      if (!(user.isMainAdmin || user.role === 'admin')) return '';
+
+      const sold = Array.isArray(state.soldItems) ? state.soldItems : [];
+      const statsMap = {};
+      sold.forEach(item => {
+        const key = item.name;
+        if (!statsMap[key]) statsMap[key] = { name: key, qty: 0, revenue: 0 };
+        statsMap[key].qty += Number(item.qty || 0);
+        statsMap[key].revenue += Number(item.total || item.price * item.qty || 0);
+      });
+      const list = Object.values(statsMap).sort((a, b) => b.qty - a.qty || b.revenue - a.revenue);
+      const totalQty = list.reduce((s, i) => s + i.qty, 0);
+      const totalRev = list.reduce((s, i) => s + i.revenue, 0);
+      const maxQty = Math.max(1, ...list.map(i => i.qty));
+      const topList = list.slice(0, 8);
+
+      const barColor = currentTheme === 'night'
+        ? 'bg-indigo-400'
+        : currentTheme === 'volcano'
+          ? 'bg-orange-500'
+          : 'bg-ambercafe-500';
+
+      return `
+        <div class="bg-white rounded-2xl p-5 border border-amber-200 shadow-sm mb-6">
+          <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+            <div class="flex items-center gap-2.5">
+              <div class="w-9 h-9 rounded-xl bg-amber-100 text-amber-800 flex items-center justify-center">
+                <i data-lucide="trending-up" class="w-5 h-5"></i>
+              </div>
+              <div>
+                <h3 class="font-bold text-espresso-900">Doanh số & Biểu đồ món bán chạy nhất</h3>
+                <p class="text-[11px] text-stone-500">Chỉ hiển thị cho Admin chính • Tự động cập nhật khi thanh toán bàn</p>
+              </div>
+            </div>
+            <div class="flex items-center gap-2">
+              <div class="px-3 py-1.5 rounded-xl bg-cream-50 border border-cream-200 text-xs">
+                <span class="text-stone-500">Tổng đã bán:</span> <b class="text-espresso-900">${totalQty} món</b>
+              </div>
+              <div class="px-3 py-1.5 rounded-xl bg-amber-50 border border-amber-200 text-xs">
+                <span class="text-stone-500">Doanh số món:</span> <b class="text-ambercafe-600">${fmtMoney(totalRev)}</b>
+              </div>
+            </div>
+          </div>
+
+          ${topList.length === 0 ? `
+            <div class="text-center py-8 text-xs text-stone-400 bg-cream-50 rounded-xl border border-dashed border-cream-200">
+              Chưa có dữ liệu món đã bán. Khi Phục vụ thanh toán bàn, biểu đồ sẽ tự động thống kê tại đây.
+            </div>
+          ` : `
+            <div class="space-y-3">
+              ${topList.map((item, idx) => {
+                const pct = Math.max(4, Math.round((item.qty / maxQty) * 100));
+                return `
+                  <div class="space-y-1">
+                    <div class="flex items-center justify-between text-xs gap-2">
+                      <div class="font-bold text-espresso-900 truncate flex items-center gap-1.5">
+                        <span class="inline-flex items-center justify-center w-5 h-5 rounded-md bg-cream-100 text-[10px] font-extrabold text-espresso-800">#${idx + 1}</span>
+                        <span>${escapeHtml(item.name)}</span>
+                      </div>
+                      <div class="shrink-0 text-right">
+                        <b class="text-espresso-900">${item.qty} ly/món</b>
+                        <span class="text-stone-500 ml-1">(${fmtMoney(item.revenue)})</span>
+                      </div>
+                    </div>
+                    <div class="w-full h-4 rounded-lg bg-cream-100 overflow-hidden border border-cream-200">
+                      <div class="h-full ${barColor} transition-all duration-500" style="width: ${pct}%"></div>
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          `}
+        </div>
+      `;
+    }
+
+    /*************************************************************************
+     * ADMIN VIEWS
+     *************************************************************************/
+    function renderAdminOverview() {
+      const user = getCurrentUser();
+      const isSubAdmin = user.role === 'subadmin';
+      const cashTx = state.transactions.filter(t => t.method === 'cash').reduce((s, t) => s + t.amount, 0);
+      const tfTx = state.transactions.filter(t => t.method === 'transfer').reduce((s, t) => s + t.amount, 0);
+      const barista24h = getBaristaRevenue24h();
+      const yearly = getYearlyRevenue();
+      const occupied = state.tables.filter(t => t.status === 'occupied').length;
+      const working = state.shifts.filter(s => s.status === 'working').length;
+      const sentRecipes = state.menu.filter(m => m.sentToBarista).length;
+
+      return `
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-4 mb-6">
+          ${isSubAdmin ? `
+            <div class="bg-white rounded-2xl p-4 border border-cream-200 shadow-sm">
+              <div class="text-xs font-medium text-stone-500">Doanh thu ca hiện tại (24h - Pha chế)</div>
+              <div class="text-xl md:text-2xl font-extrabold text-espresso-900 mt-1">${fmtMoney(barista24h.total)}</div>
+              <div class="text-[11px] text-emerald-700 mt-1">TM: ${fmtMoney(barista24h.cash)} • CK: ${fmtMoney(barista24h.transfer)}</div>
+            </div>
+            <div class="bg-white rounded-2xl p-4 border border-amber-200 shadow-sm">
+              <div class="text-xs font-medium text-stone-500">Doanh thu 1 năm (${yearly.year})</div>
+              <div class="text-xl md:text-2xl font-extrabold text-ambercafe-600 mt-1">${fmtMoney(yearly.total)}</div>
+              <div class="text-[11px] text-stone-500 mt-1">TM: ${fmtMoney(yearly.cash)} • CK: ${fmtMoney(yearly.transfer)}</div>
+            </div>
+          ` : `
+            <div class="bg-white rounded-2xl p-4 border border-cream-200 shadow-sm">
+              <div class="text-xs font-medium text-stone-500">Doanh thu ca hiện tại</div>
+              <div class="text-xl md:text-2xl font-extrabold text-espresso-900 mt-1">${fmtMoney(cashTx + tfTx)}</div>
+              <div class="text-[11px] text-emerald-700 mt-1">TM: ${fmtMoney(cashTx)} • CK: ${fmtMoney(tfTx)}</div>
+            </div>
+            <div class="bg-white rounded-2xl p-4 border border-amber-200 shadow-sm">
+              <div class="text-xs font-medium text-stone-500">Doanh thu 1 năm (${yearly.year})</div>
+              <div class="text-xl md:text-2xl font-extrabold text-ambercafe-600 mt-1">${fmtMoney(yearly.total)}</div>
+              <div class="text-[11px] text-stone-500 mt-1">${yearly.shiftCount} ca đã chốt</div>
+            </div>
+          `}
+          <div class="bg-white rounded-2xl p-4 border border-cream-200 shadow-sm">
+            <div class="text-xs font-medium text-stone-500">Bàn đang phục vụ</div>
+            <div class="text-xl md:text-2xl font-extrabold text-ambercafe-600 mt-1">${occupied} / ${state.tables.length}</div>
+            <div class="text-[11px] text-stone-500 mt-1">Bấm Quản lý bàn để chỉnh</div>
+          </div>
+          <div class="bg-white rounded-2xl p-4 border border-cream-200 shadow-sm">
+            <div class="text-xs font-medium text-stone-500">Nhân viên trong ca</div>
+            <div class="text-xl md:text-2xl font-extrabold text-sky-700 mt-1">${working}</div>
+            <div class="text-[11px] text-stone-500 mt-1">Tổng tài khoản: ${state.users.length}</div>
+          </div>
+        </div>
+
+        ${isSubAdmin ? renderSubAdminWaiterRealtimeCard() : ''}
+
+        ${renderTopSellingChart()}
+
+        <div class="grid md:grid-cols-2 gap-4">
+          <div class="bg-white rounded-2xl p-5 border border-cream-200 shadow-sm">
+            <div class="flex items-center justify-between mb-3">
+              <h3 class="font-bold text-espresso-900">Giao dịch gần đây</h3>
+              <button onclick="setTab('admin-revenue')" class="text-xs font-semibold text-ambercafe-600 hover:underline">Xem tất cả</button>
+            </div>
+            <div class="space-y-2.5">
+              ${state.transactions.length === 0 ? `<div class="text-xs text-stone-400 text-center py-6">Chưa có giao dịch hôm nay</div>` : state.transactions.slice(-5).reverse().map(t => `
+                <div class="flex items-center justify-between p-3 rounded-xl bg-cream-50 border border-cream-200">
+                  <div>
+                    <div class="text-sm font-semibold">${escapeHtml(t.note || 'Giao dịch')}</div>
+                    <div class="text-xs text-stone-500">${escapeHtml(t.time || '')} • ${escapeHtml(t.createdBy || '')}</div>
+                  </div>
+                  <div class="text-right">
+                    <div class="font-bold text-sm ${t.method === 'cash' ? 'text-emerald-700' : 'text-sky-700'}">${fmtMoney(t.amount)}</div>
+                    <div class="text-[10px] font-semibold uppercase text-stone-500">${t.method === 'cash' ? 'Tiền mặt' : 'Chuyển khoản'}</div>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+
+          <div class="bg-white rounded-2xl p-5 border border-cream-200 shadow-sm">
+            <div class="flex items-center justify-between mb-3">
+              <h3 class="font-bold text-espresso-900">Lịch sử ảnh quầy Pha chế</h3>
+              <button onclick="setTab('admin-shifts')" class="text-xs font-semibold text-ambercafe-600 hover:underline">Quản lý ca</button>
+            </div>
+            <div class="space-y-3">
+              ${state.photoLogs.length === 0 ? `<div class="text-xs text-stone-400 text-center py-6">Chưa có ảnh quầy nào (${sentRecipes} công thức đã gửi)</div>` : state.photoLogs.slice(-3).reverse().map(p => `
+                <div class="p-3 rounded-xl bg-cream-50 border border-cream-200 flex gap-3">
+                  ${p.photoUrl
+                    ? `<img src="${p.photoUrl}" class="w-16 h-16 rounded-lg object-cover shrink-0 border" />`
+                    : `<div class="w-16 h-16 rounded-lg bg-espresso-900/10 flex items-center justify-center shrink-0 text-espresso-800"><i data-lucide="camera" class="w-6 h-6"></i></div>`
+                  }
+                  <div class="min-w-0">
+                    <div class="flex items-center gap-2">
+                      <span class="text-xs font-bold text-espresso-900">${escapeHtml(p.userName)}</span>
+                      <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold ${p.type === 'Vào ca' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">${escapeHtml(p.type)}</span>
+                    </div>
+                    <div class="text-[11px] text-stone-500 mt-0.5">${escapeHtml(p.timestamp)}</div>
+                    <p class="text-xs text-stone-700 mt-1">${escapeHtml(p.note)}</p>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    // 1. Tài khoản & Phân quyền
+    function renderAdminAccounts() {
+      return `
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+          <div>
+            <h3 class="font-bold text-lg text-espresso-900">Tài khoản & Phân quyền</h3>
+            <p class="text-xs text-stone-500">Thêm/xóa/sửa Admin phụ, Pha chế, Phục vụ và bật tắt quyền chi tiết.</p>
+          </div>
+          <button onclick="openAccountModal()" class="px-4 py-2.5 rounded-xl bg-espresso-900 text-white text-sm font-semibold hover:bg-espresso-800 flex items-center gap-2 shadow">
+            <i data-lucide="user-plus" class="w-4 h-4"></i> Thêm tài khoản
+          </button>
+        </div>
+
+        <div class="grid md:grid-cols-2 gap-4">
+          ${state.users.map(u => `
+            <div class="bg-white rounded-2xl p-4 border border-cream-200 shadow-sm flex flex-col justify-between">
+              <div>
+                <div class="flex items-start justify-between gap-2">
+                  <div>
+                    <div class="font-bold text-espresso-900">${escapeHtml(u.name)}</div>
+                    <div class="text-xs text-stone-500 mt-0.5">Username: <b>${escapeHtml(u.username)}</b> • MK: <b>${escapeHtml(u.password)}</b> • SĐT: ${escapeHtml(u.phone || '-')}</div>
+                    <div class="text-xs font-semibold text-emerald-700 mt-1">Lương theo giờ: ${fmtMoney(u.hourlyRate || 0)}/1h</div>
+                  </div>
+                  <span class="px-2.5 py-1 rounded-full text-xs font-semibold shrink-0 ${getRoleBadge(u.role)}">${getRoleLabel(u.role)}</span>
+                </div>
+                <div class="mt-3 flex flex-wrap gap-1.5">
+                  ${u.permissions.slice(0, 5).map(pk => {
+                    const p = ALL_PERMISSIONS.find(x => x.key === pk);
+                    return p ? `<span class="text-[10px] px-2 py-0.5 rounded-md bg-cream-100 text-espresso-800">${escapeHtml(p.label)}</span>` : '';
+                  }).join('')}
+                  ${u.permissions.length > 5 ? `<span class="text-[10px] px-2 py-0.5 rounded-md bg-amber-100 text-amber-800">+${u.permissions.length - 5} quyền</span>` : ''}
+                </div>
+              </div>
+              <div class="mt-4 pt-3 border-t border-cream-200 flex items-center justify-between">
+                <span class="text-xs font-semibold ${u.status === 'active' ? 'text-emerald-700' : 'text-rose-600'}">
+                  ${u.status === 'active' ? '● Đang hoạt động' : '● Đã khóa'}
+                </span>
+                <div class="flex gap-2">
+                  <button onclick="openAccountModal('${u.id}')" class="px-3 py-1.5 rounded-lg bg-cream-100 hover:bg-cream-200 text-xs font-semibold text-espresso-900">Sửa / Phân quyền</button>
+                  ${!u.isMainAdmin ? `<button onclick="deleteAccount('${u.id}')" class="px-3 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-xs font-semibold text-rose-700">Xóa</button>` : ''}
+                </div>
+              </div>
+            </div>
+          `).join('')}
+        </div>
+      `;
+    }
+
+    function openAccountModal(userId = null) {
+      const u = userId ? state.users.find(x => x.id === userId) : {
+        id: '', username: '', password: '123', name: '', phone: '', role: 'barista', status: 'active', hourlyRate: 23000,
+        permissions: ['barista_checkin_photo', 'view_recipes', 'count_cash']
+      };
+      const currentRate = Number(u.hourlyRate || 0);
+      openModal(`
+        <form onsubmit="saveAccount(event, '${u.id}')" class="p-5 space-y-4">
+          <div class="flex items-center justify-between">
+            <h3 class="font-bold text-lg">${u.id ? 'Chỉnh sửa & Phân quyền' : 'Thêm tài khoản mới'}</h3>
+            <button type="button" onclick="closeModal()" class="p-1.5 rounded-lg hover:bg-cream-100"><i data-lucide="x" class="w-5 h-5"></i></button>
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div class="col-span-2">
+              <label class="block text-xs font-semibold text-stone-600 mb-1">Họ và tên</label>
+              <input name="name" required value="${escapeHtml(u.name)}" class="w-full px-3 py-2 rounded-xl border border-cream-200 text-sm" placeholder="VD: Nguyễn Văn A" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-stone-600 mb-1">Tên đăng nhập</label>
+              <input name="username" required value="${escapeHtml(u.username)}" class="w-full px-3 py-2 rounded-xl border border-cream-200 text-sm" placeholder="username" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-stone-600 mb-1">Mật khẩu</label>
+              <input name="password" required value="${escapeHtml(u.password)}" class="w-full px-3 py-2 rounded-xl border border-cream-200 text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-stone-600 mb-1">Số điện thoại</label>
+              <input name="phone" value="${escapeHtml(u.phone || '')}" class="w-full px-3 py-2 rounded-xl border border-cream-200 text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-stone-600 mb-1">Vai trò</label>
+              <select name="role" ${u.isMainAdmin ? 'disabled' : ''} class="w-full px-3 py-2 rounded-xl border border-cream-200 text-sm bg-white">
+                <option value="subadmin" ${u.role === 'subadmin' ? 'selected' : ''}>Admin phụ</option>
+                <option value="barista" ${u.role === 'barista' ? 'selected' : ''}>Pha chế</option>
+                <option value="waiter" ${u.role === 'waiter' ? 'selected' : ''}>Phục vụ</option>
+                ${u.isMainAdmin ? `<option value="admin" selected>Admin chính</option>` : ''}
+              </select>
+            </div>
+            <div class="col-span-2">
+              <label class="block text-xs font-semibold text-stone-600 mb-1">Lương theo giờ (VNĐ / 1h)</label>
+              <div class="flex flex-wrap items-center gap-2">
+                <input id="account-hourly-rate" name="hourlyRate" type="number" min="0" step="500" value="${currentRate}" class="flex-1 min-w-[140px] px-3 py-2 rounded-xl border border-cream-200 text-sm font-semibold" placeholder="VD: 23000" />
+                <button type="button" onclick="document.getElementById('account-hourly-rate').value=23000" class="px-2.5 py-2 rounded-xl bg-cream-100 hover:bg-cream-200 text-xs font-bold">23k/1h</button>
+                <button type="button" onclick="document.getElementById('account-hourly-rate').value=24000" class="px-2.5 py-2 rounded-xl bg-cream-100 hover:bg-cream-200 text-xs font-bold">24k/1h</button>
+                <button type="button" onclick="document.getElementById('account-hourly-rate').value=25000" class="px-2.5 py-2 rounded-xl bg-cream-100 hover:bg-cream-200 text-xs font-bold">25k/1h</button>
+              </div>
+            </div>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-stone-600 mb-2">Phân quyền chi tiết</label>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-48 overflow-y-auto p-2.5 bg-cream-50 rounded-xl border border-cream-200">
+              ${ALL_PERMISSIONS.map(p => `
+                <label class="flex items-center gap-2 text-xs cursor-pointer">
+                  <input type="checkbox" name="perms" value="${p.key}" ${u.permissions.includes(p.key) ? 'checked' : ''} class="rounded text-ambercafe-600" />
+                  <span>${escapeHtml(p.label)}</span>
+                </label>
+              `).join('')}
+            </div>
+          </div>
+          <div class="flex justify-end gap-2 pt-2">
+            <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl border border-cream-200 text-sm font-semibold">Hủy</button>
+            <button type="submit" class="px-4 py-2 rounded-xl bg-espresso-900 text-white text-sm font-semibold">Lưu tài khoản</button>
+          </div>
+        </form>
+      `, 'max-w-xl');
+    }
+
+    function saveAccount(e, id) {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      const perms = fd.getAll('perms');
+      if (id) {
+        const idx = state.users.findIndex(x => x.id === id);
+        if (idx >= 0) {
+          const oldUser = state.users[idx];
+          const oldName = oldUser.name;
+          const newName = fd.get('name');
+          state.users[idx] = {
+            ...oldUser,
+            name: newName,
+            username: fd.get('username'),
+            password: fd.get('password'),
+            phone: fd.get('phone'),
+            role: oldUser.isMainAdmin ? 'admin' : fd.get('role'),
+            hourlyRate: Math.max(0, Number(fd.get('hourlyRate') || 0)),
+            permissions: perms
+          };
+          state.shifts.forEach(s => {
+            if (s.userId === id || s.userName === oldName) {
+              s.userName = newName;
+              if (oldUser.isMainAdmin) s.role = 'admin';
+            }
+          });
+          state.photoLogs.forEach(p => {
+            if (p.userId === id || p.userName === oldName) p.userName = newName;
+          });
+          state.transactions.forEach(t => {
+            if (t.createdBy === oldName) t.createdBy = newName;
+          });
+          state.shiftRevenues.forEach(r => {
+            if (r.staffName === oldName) r.staffName = newName;
+          });
+        }
+        toast('Đã cập nhật tài khoản & phân quyền');
+      } else {
+        state.users.push({
+          id: uid('u'),
+          name: fd.get('name'),
+          username: fd.get('username'),
+          password: fd.get('password'),
+          phone: fd.get('phone'),
+          role: fd.get('role'),
+          hourlyRate: Math.max(0, Number(fd.get('hourlyRate') || 0)),
+          isMainAdmin: false,
+          status: 'active',
+          permissions: perms
+        });
+        toast('Đã tạo tài khoản mới');
+      }
+      saveState(); closeModal(); render();
+    }
+
+    function deleteAccount(id) {
+      state.users = state.users.filter(u => u.id !== id);
+      state.shifts = state.shifts.filter(s => s.userId !== id);
+      state.photoLogs = state.photoLogs.filter(p => p.userId !== id);
+      saveState(); render(); toast('Đã xóa tài khoản');
+    }
+
+    // 2. Quản lý Bàn
+    function renderAdminTables() {
+      const statusBadge = s => s === 'occupied' ? 'bg-amber-100 text-amber-800 border-amber-300' : s === 'reserved' ? 'bg-sky-100 text-sky-800 border-sky-300' : 'bg-emerald-100 text-emerald-800 border-emerald-300';
+      const statusLabel = s => s === 'occupied' ? 'Đang phục vụ' : s === 'reserved' ? 'Đã đặt' : 'Trống';
+      const tableTotals = state.tables.map(t => (t.items || []).reduce((s, i) => s + Number(i.price || 0) * Number(i.qty || 0), 0));
+      const totalUnpaidAmount = tableTotals.reduce((s, v) => s + v, 0);
+      const activeTablesCount = state.tables.filter(t => (t.items && t.items.length > 0) || t.status === 'occupied').length;
+
+      return `
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+          <div>
+            <h3 class="font-bold text-lg text-espresso-900">Quản lý số bàn (${state.tables.length})</h3>
+            <p class="text-xs text-stone-500">Danh sách này đồng bộ trực tiếp sang màn hình Gọi món của Phục vụ.</p>
+          </div>
+          <button onclick="openTableModal()" class="px-4 py-2.5 rounded-xl bg-espresso-900 text-white text-sm font-semibold flex items-center gap-2 shadow">
+            <i data-lucide="plus" class="w-4 h-4"></i> Thêm bàn mới
+          </button>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-4">
+          <div class="bg-white rounded-2xl p-4 border border-amber-200 shadow-sm flex items-center justify-between">
+            <div>
+              <div class="text-xs font-medium text-stone-500">Tổng tiền tất cả bàn đang gọi</div>
+              <div class="text-xl font-extrabold text-ambercafe-600 mt-0.5">${fmtMoney(totalUnpaidAmount)}</div>
+            </div>
+            <div class="w-10 h-10 rounded-xl bg-amber-100 text-amber-800 flex items-center justify-center">
+              <i data-lucide="receipt" class="w-5 h-5"></i>
+            </div>
+          </div>
+          <div class="bg-white rounded-2xl p-4 border border-cream-200 shadow-sm flex items-center justify-between">
+            <div>
+              <div class="text-xs font-medium text-stone-500">Số bàn đang hoạt động</div>
+              <div class="text-xl font-extrabold text-espresso-900 mt-0.5">${activeTablesCount} / ${state.tables.length} bàn</div>
+            </div>
+            <div class="w-10 h-10 rounded-xl bg-cream-100 text-espresso-900 flex items-center justify-center">
+              <i data-lucide="grid-2x2" class="w-5 h-5"></i>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 md:gap-4">
+          ${state.tables.map((t, idx) => {
+            const tableTotal = tableTotals[idx] || 0;
+            const itemCount = (t.items || []).reduce((s, i) => s + Number(i.qty || 0), 0);
+            return `
+            <div class="bg-white rounded-2xl p-4 border border-cream-200 shadow-sm flex flex-col justify-between">
+              <div>
+                <div class="flex items-center justify-between gap-1">
+                  <span class="font-bold text-base text-espresso-900">${escapeHtml(t.name)}</span>
+                  <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold border ${statusBadge(t.status)}">${statusLabel(t.status)}</span>
+                </div>
+                <div class="text-xs text-stone-500 mt-1">${escapeHtml(t.area)}</div>
+                <div class="mt-2.5 p-2 rounded-xl bg-amber-50/80 border border-amber-200 flex items-center justify-between">
+                  <span class="text-[11px] font-semibold text-stone-600">Tổng bàn</span>
+                  <span class="text-sm font-extrabold ${tableTotal > 0 ? 'text-ambercafe-600' : 'text-stone-400'}">${fmtMoney(tableTotal)}</span>
+                </div>
+                <div class="mt-2 min-h-[36px]">
+                  ${t.items.length ? `
+                    <div class="text-[11px] font-semibold text-ambercafe-600 mb-1">${itemCount} món đang gọi:</div>
+                    <div class="flex flex-wrap gap-1">
+                      ${t.items.map(i => `<span class="inline-flex items-center px-2 py-0.5 rounded-md bg-cream-100 text-espresso-900 text-[11px] font-medium border border-cream-200">${escapeHtml(i.name)} <b class="ml-1 text-ambercafe-600">x${i.qty}</b></span>`).join('')}
+                    </div>
+                  ` : `<div class="text-xs text-stone-400">Chưa có món</div>`}
+                </div>
+              </div>
+              <div class="mt-3 pt-2.5 border-t border-cream-200 flex gap-2">
+                <button onclick="openTableModal('${t.id}')" class="flex-1 py-1.5 rounded-lg bg-cream-100 hover:bg-cream-200 text-xs font-semibold">Sửa</button>
+                <button onclick="deleteTable('${t.id}')" class="px-3 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-xs font-semibold text-rose-700">Xóa</button>
+              </div>
+            </div>
+          `;
+          }).join('')}
+        </div>
+      `;
+    }
+
+    function openTableModal(id = null) {
+      const t = id ? state.tables.find(x => x.id === id) : { id: '', name: '', area: 'Trong nhà', status: 'available' };
+      const currentArea = ['Trong nhà', 'Ngoài trời', 'Mang về'].includes(t.area) ? t.area : 'Trong nhà';
+      openModal(`
+        <form onsubmit="saveTable(event, '${t.id}')" class="p-5 space-y-4">
+          <h3 class="font-bold text-lg">${t.id ? 'Sửa thông tin bàn' : 'Thêm bàn mới'}</h3>
+          <div>
+            <label class="block text-xs font-semibold text-stone-600 mb-1">Tên / Số bàn</label>
+            <input name="name" required value="${escapeHtml(t.name)}" class="w-full px-3 py-2 rounded-xl border border-cream-200 text-sm" placeholder="VD: Bàn 9, Mang về 1" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-stone-600 mb-1">Khu vực</label>
+            <select name="area" class="w-full px-3 py-2 rounded-xl border border-cream-200 text-sm bg-white">
+              <option value="Trong nhà" ${currentArea === 'Trong nhà' ? 'selected' : ''}>Trong nhà</option>
+              <option value="Ngoài trời" ${currentArea === 'Ngoài trời' ? 'selected' : ''}>Ngoài trời</option>
+              <option value="Mang về" ${currentArea === 'Mang về' ? 'selected' : ''}>Mang về</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-stone-600 mb-1">Trạng thái</label>
+            <select name="status" class="w-full px-3 py-2 rounded-xl border border-cream-200 text-sm bg-white">
+              <option value="available" ${t.status === 'available' ? 'selected' : ''}>Trống</option>
+              <option value="occupied" ${t.status === 'occupied' ? 'selected' : ''}>Đang phục vụ</option>
+              <option value="reserved" ${t.status === 'reserved' ? 'selected' : ''}>Đã đặt</option>
+            </select>
+          </div>
+          <div class="flex justify-end gap-2">
+            <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl border border-cream-200 text-sm font-semibold">Hủy</button>
+            <button type="submit" class="px-4 py-2 rounded-xl bg-espresso-900 text-white text-sm font-semibold">Lưu bàn</button>
+          </div>
+        </form>
+      `);
+    }
+
+    function saveTable(e, id) {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      if (id) {
+        const t = state.tables.find(x => x.id === id);
+        if (t) {
+          t.name = fd.get('name');
+          t.area = fd.get('area');
+          t.status = fd.get('status');
+        }
+        toast('Đã cập nhật bàn');
+      } else {
+        state.tables.push({
+          id: uid('t'), name: fd.get('name'), area: fd.get('area'),
+          status: fd.get('status'), items: []
+        });
+        toast('Đã thêm bàn mới');
+      }
+      saveState(); closeModal(); render();
+    }
+    function deleteTable(id) {
+      state.tables = state.tables.filter(t => t.id !== id);
+      saveState(); render(); toast('Đã xóa bàn');
+    }
+
+    // 3. Món uống & Công thức
+    function renderAdminMenu() {
+      return `
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+          <div>
+            <h3 class="font-bold text-lg text-espresso-900">Món uống & Công thức pha chế</h3>
+            <p class="text-xs text-stone-500">Thêm/sửa món và gửi công thức trực tiếp xuống màn hình Pha chế.</p>
+          </div>
+          <button onclick="openMenuModal()" class="px-4 py-2.5 rounded-xl bg-espresso-900 text-white text-sm font-semibold flex items-center gap-2 shadow">
+            <i data-lucide="plus" class="w-4 h-4"></i> Thêm món uống
+          </button>
+        </div>
+
+        <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
+          ${state.menu.map(m => `
+            <div class="bg-white rounded-2xl p-4 border border-cream-200 shadow-sm flex flex-col justify-between">
+              <div>
+                <div class="flex items-start gap-3">
+                  <div class="w-12 h-12 rounded-xl text-white flex items-center justify-center shrink-0 shadow" style="background:${escapeHtml(m.color || '#4A3126')}">
+                    <i data-lucide="coffee" class="w-6 h-6"></i>
+                  </div>
+                  <div class="min-w-0 flex-1">
+                    <div class="font-bold text-espresso-900 truncate">${escapeHtml(m.name)}</div>
+                    <div class="text-xs text-stone-500">${escapeHtml(m.category)}</div>
+                    <div class="text-sm font-extrabold text-ambercafe-600 mt-0.5">${fmtMoney(m.price)}</div>
+                  </div>
+                </div>
+                <div class="mt-3 flex items-center justify-between text-xs">
+                  <span class="text-stone-600">${m.recipe?.ingredients?.length || 0} nguyên liệu</span>
+                  <button onclick="toggleSendRecipe('${m.id}')" class="px-2.5 py-1 rounded-full font-semibold transition ${m.sentToBarista ? 'bg-emerald-100 text-emerald-800' : 'bg-cream-100 text-stone-600'}">
+                    ${m.sentToBarista ? '✓ Đã gửi Pha chế' : 'Gửi Pha chế'}
+                  </button>
+                </div>
+              </div>
+              <div class="mt-4 pt-3 border-t border-cream-200 flex gap-2">
+                <button onclick="openRecipeModal('${m.id}')" class="flex-1 py-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 text-xs font-semibold">Công thức</button>
+                <button onclick="openMenuModal('${m.id}')" class="px-3 py-1.5 rounded-lg bg-cream-100 hover:bg-cream-200 text-xs font-semibold">Sửa</button>
+                <button onclick="deleteMenu('${m.id}')" class="px-3 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-xs font-semibold text-rose-700">Xóa</button>
+              </div>
+            </div>
+          `).join('')}
+        </div>
+      `;
+    }
+
+    function openMenuModal(id = null) {
+      const m = id ? state.menu.find(x => x.id === id) : { id: '', name: '', category: 'Cà phê', price: 35000, color: '#7C4A2D', active: true };
+      openModal(`
+        <form onsubmit="saveMenu(event, '${m.id}')" class="p-5 space-y-4">
+          <h3 class="font-bold text-lg">${m.id ? 'Sửa món uống' : 'Thêm món uống mới'}</h3>
+          <div>
+            <label class="block text-xs font-semibold text-stone-600 mb-1">Tên món</label>
+            <input name="name" required value="${escapeHtml(m.name)}" class="w-full px-3 py-2 rounded-xl border border-cream-200 text-sm" />
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-stone-600 mb-1">Danh mục</label>
+              <input name="category" value="${escapeHtml(m.category)}" class="w-full px-3 py-2 rounded-xl border border-cream-200 text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-stone-600 mb-1">Giá bán (VNĐ)</label>
+              <input name="price" type="number" required value="${m.price}" class="w-full px-3 py-2 rounded-xl border border-cream-200 text-sm" />
+            </div>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-stone-600 mb-1">Màu hiển thị</label>
+            <input name="color" type="color" value="${escapeHtml(m.color || '#7C4A2D')}" class="w-16 h-10 rounded-lg border cursor-pointer" />
+          </div>
+          <div class="flex justify-end gap-2">
+            <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl border border-cream-200 text-sm font-semibold">Hủy</button>
+            <button type="submit" class="px-4 py-2 rounded-xl bg-espresso-900 text-white text-sm font-semibold">Lưu món</button>
+          </div>
+        </form>
+      `);
+    }
+
+    function saveMenu(e, id) {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      if (id) {
+        const m = state.menu.find(x => x.id === id);
+        if (m) {
+          m.name = fd.get('name'); m.category = fd.get('category');
+          m.price = Number(fd.get('price')); m.color = fd.get('color');
+        }
+        toast('Đã cập nhật món uống');
+      } else {
+        state.menu.push({
+          id: uid('m'), name: fd.get('name'), category: fd.get('category'),
+          price: Number(fd.get('price')), color: fd.get('color'), active: true,
+          sentToBarista: true,
+          recipe: { ingredients: [{ name: 'Nguyên liệu chính', qty: '100', unit: 'ml' }], steps: '', note: '' }
+        });
+        toast('Đã thêm món uống mới');
+      }
+      saveState(); closeModal(); render();
+    }
+
+    function deleteMenu(id) {
+      state.menu = state.menu.filter(m => m.id !== id);
+      saveState(); render(); toast('Đã xóa món uống');
+    }
+    function toggleSendRecipe(id) {
+      const m = state.menu.find(x => x.id === id);
+      if (m) {
+        m.sentToBarista = !m.sentToBarista;
+        saveState(); render();
+        toast(m.sentToBarista ? `Đã gửi công thức "${m.name}" xuống Pha chế` : `Đã ẩn công thức "${m.name}" khỏi Pha chế`);
+      }
+    }
+
+    function openRecipeModal(id) {
+      const m = state.menu.find(x => x.id === id);
+      if (!m) return;
+      const ingText = (m.recipe?.ingredients || []).map(i => `${i.name}|${i.qty}|${i.unit}`).join('\n');
+      openModal(`
+        <form onsubmit="saveRecipe(event, '${m.id}')" class="p-5 space-y-4">
+          <div class="flex items-center justify-between">
+            <h3 class="font-bold text-lg">Công thức: ${escapeHtml(m.name)}</h3>
+            <button type="button" onclick="closeModal()" class="p-1.5 rounded-lg hover:bg-cream-100"><i data-lucide="x" class="w-5 h-5"></i></button>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-stone-600 mb-1">Nguyên liệu (mỗi dòng: Tên|Định lượng|Đơn vị)</label>
+            <textarea name="ingredients" rows="5" class="w-full px-3 py-2 rounded-xl border border-cream-200 text-sm font-mono">${escapeHtml(ingText)}</textarea>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-stone-600 mb-1">Các bước thực hiện</label>
+            <textarea name="steps" rows="4" class="w-full px-3 py-2 rounded-xl border border-cream-200 text-sm">${escapeHtml(m.recipe?.steps || '')}</textarea>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-stone-600 mb-1">Ghi chú cho Pha chế</label>
+            <input name="note" value="${escapeHtml(m.recipe?.note || '')}" class="w-full px-3 py-2 rounded-xl border border-cream-200 text-sm" />
+          </div>
+          <label class="flex items-center gap-2 text-sm font-medium">
+            <input type="checkbox" name="sent" ${m.sentToBarista ? 'checked' : ''} class="rounded text-emerald-600" />
+            Gửi công thức này xuống màn hình Pha chế
+          </label>
+          <div class="flex justify-end gap-2">
+            <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl border border-cream-200 text-sm font-semibold">Đóng</button>
+            <button type="submit" class="px-4 py-2 rounded-xl bg-espresso-900 text-white text-sm font-semibold">Lưu công thức</button>
+          </div>
+        </form>
+      `, 'max-w-xl');
+    }
+
+    function saveRecipe(e, id) {
+      e.preventDefault();
+      const m = state.menu.find(x => x.id === id);
+      if (!m) return;
+      const fd = new FormData(e.target);
+      const lines = (fd.get('ingredients') || '').split('\n').map(l => l.trim()).filter(Boolean);
+      m.recipe = {
+        ingredients: lines.map(l => {
+          const [name = '', qty = '', unit = ''] = l.split('|');
+          return { name: name.trim(), qty: qty.trim(), unit: unit.trim() };
+        }),
+        steps: fd.get('steps') || '',
+        note: fd.get('note') || ''
+      };
+      m.sentToBarista = !!fd.get('sent');
+      saveState(); closeModal(); render(); toast('Đã lưu & cập nhật công thức');
+    }
+
+    // 4. Quản lý Ca làm & Chấm công
+    function calcShiftMinutes(s) {
+      if (!s.actualCheckIn || !s.actualCheckOut) return 0;
+      const start = new Date(s.actualCheckIn).getTime();
+      const end = new Date(s.actualCheckOut).getTime();
+      if (isNaN(start) || isNaN(end) || end <= start) return 0;
+      return Math.round((end - start) / 60000);
+    }
+    function fmtDuration(mins) {
+      if (!mins || mins <= 0) return '0 giờ 0 phút';
+      const h = Math.floor(mins / 60);
+      const m = mins % 60;
+      return `${h} giờ ${m} phút`;
+    }
+
+    function renderAdminShifts() {
+      const user = getCurrentUser();
+      const isMainAdmin = user.isMainAdmin || user.role === 'admin';
+      const totalsMap = {};
+      state.shifts.forEach(s => {
+        const u = state.users.find(x => x.id === s.userId);
+        const role = u ? u.role : s.role;
+        if (role !== 'barista' && role !== 'waiter') return;
+
+        if (!totalsMap[s.userId]) {
+          totalsMap[s.userId] = {
+            userId: s.userId,
+            userName: s.userName,
+            role,
+            hourlyRate: Number(u?.hourlyRate || 0),
+            completedShifts: 0,
+            workingShifts: 0,
+            totalMinutes: 0
+          };
+        }
+        const mins = calcShiftMinutes(s);
+        totalsMap[s.userId].totalMinutes += mins;
+        if (s.actualCheckIn && s.actualCheckOut) totalsMap[s.userId].completedShifts += 1;
+        else if (s.actualCheckIn) totalsMap[s.userId].workingShifts += 1;
+      });
+      const totalsList = Object.values(totalsMap).map(item => ({
+        ...item,
+        salary: Math.round((item.totalMinutes / 60) * item.hourlyRate)
+      }));
+
+      const roleSalaryMap = {};
+      totalsList.forEach(item => {
+        if (!roleSalaryMap[item.role]) {
+          roleSalaryMap[item.role] = { role: item.role, totalMinutes: 0, salary: 0, staffCount: 0 };
+        }
+        roleSalaryMap[item.role].totalMinutes += item.totalMinutes;
+        roleSalaryMap[item.role].salary += item.salary;
+        roleSalaryMap[item.role].staffCount += 1;
+      });
+
+      return `
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+          <div>
+            <h3 class="font-bold text-lg text-espresso-900">Ca làm & Chấm công nhân viên</h3>
+            <p class="text-xs text-stone-500">Thêm/xóa/sửa giờ làm việc dự kiến và thời gian thực tế vào/ra ca.</p>
+          </div>
+          <button onclick="openShiftModal()" class="px-4 py-2.5 rounded-xl bg-espresso-900 text-white text-sm font-semibold flex items-center gap-2 shadow">
+            <i data-lucide="plus" class="w-4 h-4"></i> Thêm ca làm
+          </button>
+        </div>
+
+        ${isMainAdmin ? `
+          <div class="bg-white rounded-2xl p-4 md:p-5 border border-amber-200 shadow-sm mb-5">
+            <div class="flex items-center justify-between mb-3">
+              <div class="flex items-center gap-2">
+                <div class="w-8 h-8 rounded-lg bg-amber-100 text-amber-800 flex items-center justify-center">
+                  <i data-lucide="clock" class="w-4 h-4"></i>
+                </div>
+                <div>
+                  <h4 class="font-bold text-espresso-900 text-sm md:text-base">Tổng giờ làm (Pha chế & Phục vụ)</h4>
+                  <p class="text-[11px] text-stone-500">Chỉ hiển thị cho Admin chính • Chỉ tính Pha chế & Phục vụ</p>
+                </div>
+              </div>
+              <span class="px-2.5 py-1 rounded-full bg-espresso-900 text-amber-300 text-[10px] font-bold">Admin chính</span>
+            </div>
+            <div class="grid grid-cols-2 gap-2.5 mb-4">
+              ${['barista', 'waiter'].map(rKey => {
+                const rInfo = roleSalaryMap[rKey] || { role: rKey, totalMinutes: 0, salary: 0, staffCount: 0 };
+                return `
+                  <div class="p-3 rounded-xl bg-amber-50/70 border border-amber-200">
+                    <div class="flex items-center justify-between gap-1">
+                      <span class="text-xs font-bold text-espresso-900">${getRoleLabel(rKey)}</span>
+                      <span class="text-[10px] text-stone-500">${rInfo.staffCount} NV</span>
+                    </div>
+                    <div class="text-base font-extrabold text-ambercafe-600 mt-1">${fmtMoney(rInfo.salary)}</div>
+                    <div class="text-[10px] text-stone-500">${(rInfo.totalMinutes / 60).toFixed(2)} giờ</div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+            <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
+              ${totalsList.length === 0 ? `<div class="text-xs text-stone-400">Chưa có dữ liệu chấm công của Pha chế hoặc Phục vụ</div>` : totalsList.map(item => `
+                <div class="p-3.5 rounded-xl bg-cream-50 border border-cream-200 flex items-center justify-between gap-2">
+                  <div class="min-w-0">
+                    <div class="font-bold text-sm text-espresso-900 truncate">${escapeHtml(item.userName)}</div>
+                    <div class="text-[11px] text-stone-500 mt-0.5">${getRoleLabel(item.role)} • ${fmtMoney(item.hourlyRate)}/1h</div>
+                    <div class="text-[10px] text-stone-400">${item.completedShifts} ca xong${item.workingShifts ? ` • ${item.workingShifts} đang làm` : ''}</div>
+                  </div>
+                  <div class="text-right shrink-0">
+                    <div class="font-extrabold text-sm text-emerald-700">${fmtMoney(item.salary)}</div>
+                    <div class="text-[10px] text-stone-500">${(item.totalMinutes / 60).toFixed(2)} giờ</div>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        ` : ''}
+
+        <div class="bg-white rounded-2xl border border-cream-200 overflow-x-auto shadow-sm">
+          <table class="w-full text-sm text-left min-w-[700px]">
+            <thead class="bg-cream-100 text-xs uppercase text-stone-600">
+              <tr>
+                <th class="px-4 py-3">Nhân viên</th>
+                <th class="px-4 py-3">Ca dự kiến</th>
+                <th class="px-4 py-3">Vào ca thực tế</th>
+                <th class="px-4 py-3">Kết thúc thực tế</th>
+                <th class="px-4 py-3">Số giờ</th>
+                <th class="px-4 py-3">Lý do sửa</th>
+                <th class="px-4 py-3 text-right">Thao tác</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-cream-200">
+              ${state.shifts.map(s => `
+                <tr class="hover:bg-cream-50">
+                  <td class="px-4 py-3">
+                    <div class="font-semibold">${escapeHtml(s.userName)}</div>
+                    <div class="text-xs text-stone-500">${escapeHtml(s.date)}</div>
+                  </td>
+                  <td class="px-4 py-3">
+                    <div class="font-medium">${escapeHtml(s.name)}</div>
+                    <div class="text-xs text-stone-500">${escapeHtml(s.plannedStart)} - ${escapeHtml(s.plannedEnd)}</div>
+                  </td>
+                  <td class="px-4 py-3 text-emerald-700 font-medium">${s.actualCheckIn ? s.actualCheckIn.replace('T', ' ') : '-'}</td>
+                  <td class="px-4 py-3 text-ambercafe-600 font-medium">${s.actualCheckOut ? s.actualCheckOut.replace('T', ' ') : 'Đang làm...'}</td>
+                  <td class="px-4 py-3 font-semibold text-espresso-900 text-xs">${s.actualCheckIn && s.actualCheckOut ? fmtDuration(calcShiftMinutes(s)) : '-'}</td>
+                  <td class="px-4 py-3 text-xs text-stone-500">${escapeHtml(s.editReason || '-')}</td>
+                  <td class="px-4 py-3 text-right space-x-1">
+                    <button onclick="openShiftModal('${s.id}')" class="px-2.5 py-1 rounded-lg bg-cream-100 hover:bg-cream-200 text-xs font-semibold">Sửa giờ</button>
+                    <button onclick="deleteShift('${s.id}')" class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-xs font-semibold text-rose-700">Xóa</button>
+                  </td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        </div>
+      `;
+    }
+
+    function openShiftModal(id = null) {
+      const today = localDateStr();
+      const s = id ? state.shifts.find(x => x.id === id) : {
+        id: '', date: today, name: 'Ca làm',
+        userId: state.users[2]?.id || state.users[0].id,
+        plannedStart: '', plannedEnd: '', actualCheckIn: '', actualCheckOut: '', editReason: ''
+      };
+      const inTime = s.actualCheckIn ? s.actualCheckIn.slice(11, 16) : (s.plannedStart && s.plannedStart !== '--:--' ? s.plannedStart : '');
+      const outTime = s.actualCheckOut ? s.actualCheckOut.slice(11, 16) : (s.plannedEnd && s.plannedEnd !== '--:--' ? s.plannedEnd : '');
+      openModal(`
+        <form onsubmit="saveShift(event, '${s.id}')" class="p-5 space-y-4">
+          <h3 class="font-bold text-lg">${s.id ? 'Sửa giờ vào/ra ca thực tế' : 'Thêm ca làm mới'}</h3>
+          <div class="space-y-3">
+            <div>
+              <label class="block text-xs font-semibold text-stone-600 mb-1">Nhân viên</label>
+              <select name="userId" class="w-full px-3 py-2 rounded-xl border border-cream-200 text-sm bg-white">
+                ${state.users.map(u => `<option value="${u.id}" ${u.id === s.userId ? 'selected' : ''}>${escapeHtml(u.name)} (${getRoleLabel(u.role)})</option>`).join('')}
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-stone-600 mb-1">Ngày làm (ngày/tháng/năm)</label>
+              <input name="date" type="date" required value="${s.date}" class="w-full px-3 py-2 rounded-xl border border-cream-200 text-sm" />
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-semibold text-emerald-700 mb-1">Vào ca thực tế</label>
+                <input name="checkInTime" type="time" value="${inTime}" class="w-full px-3 py-2 rounded-xl border border-emerald-200 text-sm" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-amber-700 mb-1">Kết thúc thực tế</label>
+                <input name="checkOutTime" type="time" value="${outTime}" class="w-full px-3 py-2 rounded-xl border border-amber-200 text-sm" />
+              </div>
+            </div>
+          </div>
+          <div class="flex justify-end gap-2">
+            <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl border border-cream-200 text-sm font-semibold">Hủy</button>
+            <button type="submit" class="px-4 py-2 rounded-xl bg-espresso-900 text-white text-sm font-semibold">Lưu thực tế</button>
+          </div>
+        </form>
+      `, 'max-w-md');
+    }
+
+    function saveShift(e, id) {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      const u = state.users.find(x => x.id === fd.get('userId'));
+      const dateStr = fd.get('date');
+      const inTime = fd.get('checkInTime');
+      const outTime = fd.get('checkOutTime');
+      const actualIn = inTime ? `${dateStr}T${inTime}` : '';
+      const actualOut = outTime ? `${dateStr}T${outTime}` : '';
+      const existing = id ? state.shifts.find(x => x.id === id) : null;
+      const payload = {
+        date: dateStr,
+        name: existing ? existing.name : `Ca ${inTime || '--:--'} - ${outTime || '--:--'}`,
+        userId: u.id,
+        userName: u.name,
+        role: u.role,
+        plannedStart: inTime || '--:--',
+        plannedEnd: outTime || '--:--',
+        actualCheckIn: actualIn,
+        actualCheckOut: actualOut,
+        editReason: existing ? existing.editReason || '' : '',
+        status: actualOut ? 'completed' : actualIn ? 'working' : 'scheduled'
+      };
+      if (id) {
+        const idx = state.shifts.findIndex(x => x.id === id);
+        if (idx >= 0) state.shifts[idx] = { ...state.shifts[idx], ...payload };
+        toast('Đã cập nhật giờ làm việc');
+      } else {
+        state.shifts.unshift({ id: uid('s'), ...payload });
+        toast('Đã thêm ca làm mới');
+      }
+      saveState(); closeModal(); render();
+    }
+    function deleteShift(id) {
+      state.shifts = state.shifts.filter(s => s.id !== id);
+      saveState(); render(); toast('Đã xóa ca làm');
+    }
+
+    // 5. Doanh thu ca (Admin xem & sửa)
+    function renderAdminRevenue() {
+      const user = getCurrentUser();
+      const isMainAdmin = user.isMainAdmin || user.role === 'admin';
+      const isSubAdmin = user.role === 'subadmin';
+      const barista24h = getBaristaRevenue24h();
+      const yearly = getYearlyRevenue();
+
+      return `
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+          <div>
+            <h3 class="font-bold text-lg text-espresso-900">Doanh thu trong ca làm</h3>
+            <p class="text-xs text-stone-500">Admin có quyền xem và chỉnh sửa trực tiếp doanh thu ca của nhân viên.</p>
+          </div>
+          <button onclick="openRevenueModal()" class="px-4 py-2.5 rounded-xl bg-espresso-900 text-white text-sm font-semibold flex items-center gap-2 shadow">
+            <i data-lucide="plus" class="w-4 h-4"></i> Thêm chốt ca
+          </button>
+        </div>
+
+        ${isSubAdmin ? `
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
+            <div class="bg-white rounded-2xl p-4 border border-cream-200 shadow-sm">
+              <div class="text-xs font-semibold text-stone-500">Doanh thu ca hiện tại (24h - Pha chế)</div>
+              <div class="text-2xl font-extrabold text-espresso-900 mt-1">${fmtMoney(barista24h.total)}</div>
+              <div class="text-xs text-emerald-700 mt-1">Tiền mặt: ${fmtMoney(barista24h.cash)} • Chuyển khoản: ${fmtMoney(barista24h.transfer)} • ${barista24h.count} ca</div>
+            </div>
+            <div class="bg-white rounded-2xl p-4 border border-amber-200 shadow-sm">
+              <div class="text-xs font-semibold text-stone-500">Doanh thu 1 năm (${yearly.year})</div>
+              <div class="text-2xl font-extrabold text-ambercafe-600 mt-1">${fmtMoney(yearly.total)}</div>
+              <div class="text-xs text-stone-500 mt-1">Tiền mặt: ${fmtMoney(yearly.cash)} • Chuyển khoản: ${fmtMoney(yearly.transfer)} • ${yearly.shiftCount} ca</div>
+            </div>
+          </div>
+        ` : ''}
+
+        ${renderYearlyRevenueBreakdown(yearly)}
+
+        ${isSubAdmin ? renderSubAdminWaiterRealtimeCard() : ''}
+
+        ${renderTopSellingChart()}
+
+        <div class="bg-white rounded-2xl border border-cream-200 overflow-x-auto shadow-sm mb-6">
+          <table class="w-full text-sm text-left min-w-[700px]">
+            <thead class="bg-cream-100 text-xs uppercase text-stone-600">
+              <tr>
+                <th class="px-4 py-3">Ngày / Ca</th>
+                <th class="px-4 py-3">Nhân viên</th>
+                <th class="px-4 py-3 text-right">Tiền mặt</th>
+                <th class="px-4 py-3 text-right">Chuyển khoản</th>
+                <th class="px-4 py-3 text-right">Tổng cộng</th>
+                <th class="px-4 py-3">Ghi chú</th>
+                <th class="px-4 py-3 text-right">Thao tác</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-cream-200">
+              ${state.shiftRevenues.length === 0 ? `
+                <tr><td colspan="7" class="px-4 py-8 text-center text-xs text-stone-400">Chưa có bản ghi chốt ca nào</td></tr>
+              ` : state.shiftRevenues.map(r => `
+                <tr class="hover:bg-cream-50">
+                  <td class="px-4 py-3"><div class="font-semibold">${escapeHtml(r.shiftName)}</div><div class="text-xs text-stone-500">${escapeHtml(r.date)}</div></td>
+                  <td class="px-4 py-3">${escapeHtml(r.staffName)}</td>
+                  <td class="px-4 py-3 text-right font-semibold text-emerald-700">${fmtMoney(r.cashTotal)}</td>
+                  <td class="px-4 py-3 text-right font-semibold text-sky-700">${fmtMoney(r.transferTotal)}</td>
+                  <td class="px-4 py-3 text-right font-extrabold text-espresso-900">${fmtMoney(r.cashTotal + r.transferTotal)}</td>
+                  <td class="px-4 py-3 text-xs text-stone-500">${escapeHtml(r.note || '-')}</td>
+                  <td class="px-4 py-3 text-right space-x-1 whitespace-nowrap">
+                    <button onclick="openRevenueModal('${r.id}')" class="px-3 py-1 rounded-lg bg-cream-100 hover:bg-cream-200 text-xs font-semibold">Chỉnh sửa</button>
+                    ${isMainAdmin ? `<button onclick="deleteRevenue('${r.id}')" class="px-3 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-xs font-semibold text-rose-700">Xóa</button>` : ''}
+                  </td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        </div>
+      `;
+    }
+
+    function deleteRevenue(id) {
+      const user = getCurrentUser();
+      if (!(user.isMainAdmin || user.role === 'admin')) {
+        toast('Chỉ Admin chính mới được xóa doanh thu ca!', 'error');
+        return;
+      }
+      state.shiftRevenues = state.shiftRevenues.filter(r => r.id !== id);
+      saveState();
+      render();
+      toast('Đã xóa bản ghi doanh thu ca');
+    }
+
+    function openRevenueModal(id = null) {
+      const r = id ? state.shiftRevenues.find(x => x.id === id) : {
+        id: '', date: localDateStr(), shiftName: 'Ca Chiều', staffName: 'Lê Hoàng (Pha chế)',
+        cashTotal: 0, transferTotal: 0, orderCount: 0, cashDiff: 0, note: ''
+      };
+      openModal(`
+        <form onsubmit="saveRevenue(event, '${r.id}')" class="p-5 space-y-4">
+          <h3 class="font-bold text-lg">${r.id ? 'Chỉnh sửa doanh thu ca' : 'Thêm chốt doanh thu ca'}</h3>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-stone-600 mb-1">Ngày</label>
+              <input name="date" type="date" value="${escapeHtml(r.date)}" class="w-full px-3 py-2 rounded-xl border border-cream-200 text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-stone-600 mb-1">Tên ca</label>
+              <input name="shiftName" value="${escapeHtml(r.shiftName)}" class="w-full px-3 py-2 rounded-xl border border-cream-200 text-sm" />
+            </div>
+            <div class="col-span-2">
+              <label class="block text-xs font-semibold text-stone-600 mb-1">Nhân viên phụ trách</label>
+              <input name="staffName" value="${escapeHtml(r.staffName)}" class="w-full px-3 py-2 rounded-xl border border-cream-200 text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-emerald-700 mb-1">Tiền mặt (VNĐ)</label>
+              <input name="cashTotal" type="number" value="${r.cashTotal}" class="w-full px-3 py-2 rounded-xl border border-emerald-200 text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-sky-700 mb-1">Chuyển khoản (VNĐ)</label>
+              <input name="transferTotal" type="number" value="${r.transferTotal}" class="w-full px-3 py-2 rounded-xl border border-sky-200 text-sm" />
+            </div>
+            <div class="col-span-2">
+              <label class="block text-xs font-semibold text-stone-600 mb-1">Ghi chú / Chênh lệch</label>
+              <textarea name="note" rows="2" class="w-full px-3 py-2 rounded-xl border border-cream-200 text-sm">${escapeHtml(r.note || '')}</textarea>
+            </div>
+          </div>
+          <div class="flex justify-end gap-2">
+            <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl border border-cream-200 text-sm font-semibold">Hủy</button>
+            <button type="submit" class="px-4 py-2 rounded-xl bg-espresso-900 text-white text-sm font-semibold">Lưu doanh thu</button>
+          </div>
+        </form>
+      `);
+    }
+
+    function saveRevenue(e, id) {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      const staffName = (fd.get('staffName') || '').trim();
+      const matchedUser = state.users.find(u => u.name === staffName);
+      const inferredRole = matchedUser
+        ? matchedUser.role
+        : (staffName.toLowerCase().includes('pha chế') ? 'barista' : 'admin');
+
+      const payload = {
+        date: fd.get('date') || localDateStr(),
+        shiftName: fd.get('shiftName') || 'Ca làm',
+        staffName,
+        staffId: matchedUser ? matchedUser.id : null,
+        staffRole: inferredRole,
+        cashTotal: Number(fd.get('cashTotal') || 0),
+        transferTotal: Number(fd.get('transferTotal') || 0),
+        note: fd.get('note') || ''
+      };
+      if (id) {
+        const idx = state.shiftRevenues.findIndex(x => x.id === id);
+        if (idx >= 0) {
+          state.shiftRevenues[idx] = {
+            ...state.shiftRevenues[idx],
+            ...payload,
+            createdAt: state.shiftRevenues[idx].createdAt || new Date().toISOString()
+          };
+        }
+        toast('Đã cập nhật doanh thu ca');
+      } else {
+        state.shiftRevenues.unshift({
+          id: uid('sr'),
+          ...payload,
+          createdAt: new Date().toISOString()
+        });
+        toast('Đã thêm chốt ca mới');
+      }
+      saveState(); closeModal(); render();
+    }
+
+    /*************************************************************************
+     * 6. QUẢN LÝ KHO HÀNG (NHẬP HÀNG & BÁN RA)
+     *************************************************************************/
+    function setInventorySearch(val) {
+      inventorySearchQuery = val;
+      const input = document.getElementById('inventory-search-input');
+      const pos = input ? input.selectionStart : val.length;
+      render();
+      const newInput = document.getElementById('inventory-search-input');
+      if (newInput) {
+        newInput.focus();
+        try { newInput.setSelectionRange(pos, pos); } catch (e) {}
+      }
+    }
+
+    function renderAdminInventory() {
+      if (!Array.isArray(state.inventory)) state.inventory = [];
+      const q = normalizeVi(inventorySearchQuery.trim());
+      const filtered = q
+        ? state.inventory.filter(item =>
+            normalizeVi(item.name).includes(q) ||
+            normalizeVi(item.unit).includes(q) ||
+            normalizeVi(item.note || '').includes(q)
+          )
+        : state.inventory;
+
+      const totalItems = state.inventory.length;
+      const totalImported = state.inventory.reduce((s, i) => s + Number(i.importedQty || 0), 0);
+      const totalSold = state.inventory.reduce((s, i) => s + Number(i.soldQty || 0), 0);
+      const totalStock = totalImported - totalSold;
+
+      return `
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+          <div>
+            <h3 class="font-bold text-lg text-espresso-900">Kho hàng (Nhập hàng & Bán ra)</h3>
+            <p class="text-xs text-stone-500">Admin chính & Admin phụ thêm, sửa, xóa, tìm kiếm và tự động tính tổng tồn kho hiện tại.</p>
+          </div>
+          <button onclick="openInventoryModal()" class="px-4 py-2.5 rounded-xl bg-espresso-900 text-white text-sm font-semibold flex items-center gap-2 shadow">
+            <i data-lucide="plus" class="w-4 h-4"></i> Thêm mặt hàng
+          </button>
+        </div>
+
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-5">
+          <div class="bg-white rounded-2xl p-4 border border-cream-200 shadow-sm">
+            <div class="text-xs text-stone-500">Tổng mặt hàng</div>
+            <div class="text-xl font-extrabold text-espresso-900 mt-1">${totalItems}</div>
+          </div>
+          <div class="bg-white rounded-2xl p-4 border border-cream-200 shadow-sm">
+            <div class="text-xs text-stone-500">Tổng số lượng nhập</div>
+            <div class="text-xl font-extrabold text-emerald-700 mt-1">${totalImported.toLocaleString('vi-VN')}</div>
+          </div>
+          <div class="bg-white rounded-2xl p-4 border border-cream-200 shadow-sm">
+            <div class="text-xs text-stone-500">Tổng số lượng bán ra</div>
+            <div class="text-xl font-extrabold text-ambercafe-600 mt-1">${totalSold.toLocaleString('vi-VN')}</div>
+          </div>
+          <div class="bg-white rounded-2xl p-4 border border-cream-200 shadow-sm">
+            <div class="text-xs text-stone-500">Tổng tồn kho hiện tại</div>
+            <div class="text-xl font-extrabold ${totalStock < 0 ? 'text-rose-600' : 'text-sky-700'} mt-1">${totalStock.toLocaleString('vi-VN')}</div>
+          </div>
+        </div>
+
+        <div class="relative mb-4">
+          <i data-lucide="search" class="w-4 h-4 text-stone-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+          <input
+            id="inventory-search-input"
+            type="text"
+            value="${escapeHtml(inventorySearchQuery)}"
+            oninput="setInventorySearch(this.value)"
+            placeholder="Tìm kiếm mặt hàng theo tên, đơn vị hoặc ghi chú..."
+            class="w-full pl-10 pr-10 py-2.5 rounded-xl border border-cream-200 bg-white focus:outline-none focus:ring-2 focus:ring-ambercafe-500/40 text-sm"
+          />
+          ${inventorySearchQuery ? `
+            <button onclick="setInventorySearch('')" class="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 rounded-lg hover:bg-cream-200 text-stone-500" title="Xóa tìm kiếm">
+              <i data-lucide="x" class="w-4 h-4"></i>
+            </button>
+          ` : ''}
+        </div>
+
+        <div class="bg-white rounded-2xl border border-cream-200 overflow-x-auto shadow-sm">
+          <table class="w-full text-sm text-left min-w-[740px]">
+            <thead class="bg-cream-100 text-xs uppercase text-stone-600">
+              <tr>
+                <th class="px-4 py-3">Mặt hàng</th>
+                <th class="px-4 py-3">Đơn vị</th>
+                <th class="px-4 py-3 text-right">Đã nhập</th>
+                <th class="px-4 py-3 text-right">Đã bán ra</th>
+                <th class="px-4 py-3 text-right">Tồn hiện tại</th>
+                <th class="px-4 py-3">Ghi chú</th>
+                <th class="px-4 py-3 text-right">Thao tác</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-cream-200">
+              ${filtered.length === 0 ? `
+                <tr>
+                  <td colspan="7" class="px-4 py-8 text-center text-xs text-stone-400">
+                    ${inventorySearchQuery ? `Không tìm thấy mặt hàng phù hợp với "${escapeHtml(inventorySearchQuery)}"` : 'Chưa có mặt hàng nào trong kho. Bấm "Thêm mặt hàng" để bắt đầu.'}
+                  </td>
+                </tr>
+              ` : filtered.map(item => {
+                const imp = Number(item.importedQty || 0);
+                const sold = Number(item.soldQty || 0);
+                const stock = imp - sold;
+                const isLow = stock <= 5;
+                const isNeg = stock < 0;
+                return `
+                  <tr class="hover:bg-cream-50">
+                    <td class="px-4 py-3 font-bold text-espresso-900">${escapeHtml(item.name)}</td>
+                    <td class="px-4 py-3 text-xs text-stone-500">${escapeHtml(item.unit || '-')}</td>
+                    <td class="px-4 py-3 text-right font-semibold text-emerald-700">${imp.toLocaleString('vi-VN')}</td>
+                    <td class="px-4 py-3 text-right font-semibold text-ambercafe-600">${sold.toLocaleString('vi-VN')}</td>
+                    <td class="px-4 py-3 text-right">
+                      <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-extrabold ${isNeg ? 'bg-rose-100 text-rose-700' : isLow ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800'}">
+                        ${stock.toLocaleString('vi-VN')}
+                      </span>
+                    </td>
+                    <td class="px-4 py-3 text-xs text-stone-500 max-w-[180px] truncate">${escapeHtml(item.note || '-')}</td>
+                    <td class="px-4 py-3 text-right whitespace-nowrap space-x-1">
+                      <button onclick="quickInventoryAdjust('${item.id}', 'import')" class="px-2 py-1 rounded-lg bg-emerald-100 hover:bg-emerald-200 text-emerald-800 text-xs font-bold">+Nhập</button>
+                      <button onclick="quickInventoryAdjust('${item.id}', 'sold')" class="px-2 py-1 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-800 text-xs font-bold">+Bán</button>
+                      <button onclick="openInventoryModal('${item.id}')" class="px-2.5 py-1 rounded-lg bg-cream-100 hover:bg-cream-200 text-xs font-semibold">Sửa</button>
+                      <button onclick="deleteInventoryItem('${item.id}')" class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-xs font-semibold text-rose-700">Xóa</button>
+                    </td>
+                  </tr>
+                `;
+              }).join('')}
+            </tbody>
+          </table>
+        </div>
+      `;
+    }
+
+    function quickInventoryAdjust(id, type) {
+      const item = state.inventory.find(x => x.id === id);
+      if (!item) return;
+      if (type === 'import') {
+        item.importedQty = Number(item.importedQty || 0) + 1;
+        toast(`Đã +1 nhập "${item.name}"`);
+      } else {
+        item.soldQty = Number(item.soldQty || 0) + 1;
+        toast(`Đã +1 bán ra "${item.name}"`);
+      }
+      saveState();
+      render();
+    }
+
+    function openInventoryModal(id = null) {
+      const item = id ? state.inventory.find(x => x.id === id) : {
+        id: '', name: '', unit: 'hộp', importedQty: 0, soldQty: 0, note: ''
+      };
+      openModal(`
+        <form onsubmit="saveInventoryItem(event, '${item.id}')" class="p-5 space-y-4">
+          <div class="flex items-center justify-between">
+            <h3 class="font-bold text-lg">${item.id ? 'Sửa mặt hàng kho' : 'Thêm mặt hàng kho mới'}</h3>
+            <button type="button" onclick="closeModal()" class="p-1.5 rounded-lg hover:bg-cream-100"><i data-lucide="x" class="w-5 h-5"></i></button>
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div class="col-span-2">
+              <label class="block text-xs font-semibold text-stone-600 mb-1">Tên mặt hàng / nguyên liệu</label>
+              <input name="name" required value="${escapeHtml(item.name)}" class="w-full px-3 py-2 rounded-xl border border-cream-200 text-sm" placeholder="VD: Sữa tươi, Hạt cà phê, Ly nhựa..." />
+            </div>
+            <div class="col-span-2 sm:col-span-1">
+              <label class="block text-xs font-semibold text-stone-600 mb-1">Đơn vị tính</label>
+              <input name="unit" value="${escapeHtml(item.unit || '')}" class="w-full px-3 py-2 rounded-xl border border-cream-200 text-sm" placeholder="hộp, chai, kg, ly..." />
+            </div>
+            <div class="col-span-2 sm:col-span-1">
+              <label class="block text-xs font-semibold text-stone-600 mb-1">Ghi chú / NCC</label>
+              <input name="note" value="${escapeHtml(item.note || '')}" class="w-full px-3 py-2 rounded-xl border border-cream-200 text-sm" placeholder="VD: Nhập đầu tuần..." />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-emerald-700 mb-1">Số lượng nhập vào</label>
+              <input name="importedQty" type="number" min="0" value="${item.importedQty || 0}" class="w-full px-3 py-2 rounded-xl border border-emerald-200 text-sm font-semibold" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-amber-700 mb-1">Số lượng bán ra</label>
+              <input name="soldQty" type="number" min="0" value="${item.soldQty || 0}" class="w-full px-3 py-2 rounded-xl border border-amber-200 text-sm font-semibold" />
+            </div>
+          </div>
+          <div class="flex justify-end gap-2 pt-2">
+            <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl border border-cream-200 text-sm font-semibold">Hủy</button>
+            <button type="submit" class="px-4 py-2 rounded-xl bg-espresso-900 text-white text-sm font-semibold">Lưu kho hàng</button>
+          </div>
+        </form>
+      `);
+    }
+
+    function saveInventoryItem(e, id) {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      const payload = {
+        name: (fd.get('name') || '').trim(),
+        unit: (fd.get('unit') || '').trim(),
+        importedQty: Math.max(0, Number(fd.get('importedQty') || 0)),
+        soldQty: Math.max(0, Number(fd.get('soldQty') || 0)),
+        note: (fd.get('note') || '').trim()
+      };
+      if (id) {
+        const idx = state.inventory.findIndex(x => x.id === id);
+        if (idx >= 0) state.inventory[idx] = { ...state.inventory[idx], ...payload };
+        toast('Đã cập nhật mặt hàng kho');
+      } else {
+        state.inventory.unshift({ id: uid('inv'), ...payload });
+        toast('Đã thêm mặt hàng vào kho');
+      }
+      saveState(); closeModal(); render();
+    }
+
+    function deleteInventoryItem(id) {
+      state.inventory = state.inventory.filter(x => x.id !== id);
+      saveState(); render(); toast('Đã xóa mặt hàng khỏi kho');
+    }
+
+    /*************************************************************************
+     * BARISTA (PHA CHẾ) VIEWS
+     *************************************************************************/
+    let pendingPhotoDataUrl = null;
+    function getTodayAttendance(userId) {
+      const today = localDateStr();
+      const userShifts = state.shifts.filter(s => s.userId === userId && s.date === today);
+      const checkedInShift = userShifts.find(s => !!s.actualCheckIn);
+      const checkedOutShift = userShifts.find(s => !!s.actualCheckOut);
+      return {
+        hasCheckedIn: !!checkedInShift,
+        hasCheckedOut: !!checkedOutShift,
+        checkInTime: checkedInShift ? checkedInShift.actualCheckIn.slice(11, 16) : '',
+        checkOutTime: checkedOutShift ? checkedOutShift.actualCheckOut.slice(11, 16) : ''
+      };
+    }
+
+    function renderBaristaCheckin(user) {
+      const att = getTodayAttendance(user.id);
+      const isWorking = isUserWorking(user.id);
+      const lockCheckIn = isWorking || !pendingPhotoDataUrl;
+      const canCheckOut = isWorking;
+
+      return `
+        <div class="grid md:grid-cols-2 gap-4">
+          <div class="bg-white rounded-2xl p-5 border border-cream-200 shadow-sm">
+            <div class="flex items-center justify-between mb-3">
+              <div>
+                <h3 class="font-bold text-lg text-espresso-900">Điểm danh & Chụp ảnh quầy</h3>
+                <p class="text-xs text-stone-500">Chụp ảnh thực tế & ghi chú theo thời gian thực.</p>
+              </div>
+              <span class="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 text-xs font-bold">${nowTimeStr()}</span>
+            </div>
+
+            <div class="space-y-3">
+              <div>
+                <label class="block text-xs font-semibold text-stone-600 mb-1">Chụp ảnh hiện trạng quầy pha chế</label>
+                <div class="border-2 border-dashed border-cream-200 rounded-xl p-4 text-center bg-cream-50">
+                  <div id="photo-preview" class="mb-3">
+                    ${pendingPhotoDataUrl
+                      ? `<img src="${pendingPhotoDataUrl}" class="mx-auto max-h-48 rounded-xl shadow border" />`
+                      : `<div class="text-stone-400 flex flex-col items-center py-4"><i data-lucide="camera" class="w-8 h-8 mb-1"></i><span class="text-xs">Chưa có ảnh chụp thực tế</span></div>`
+                    }
+                  </div>
+                  <div class="flex flex-wrap justify-center gap-2">
+                    <label class="cursor-pointer px-4 py-2 rounded-xl bg-espresso-900 text-white text-xs font-semibold flex items-center gap-1.5">
+                      <i data-lucide="camera" class="w-4 h-4"></i> Mở Camera / Chọn ảnh
+                      <input type="file" accept="image/*" capture="environment" class="hidden" onchange="handlePhotoUpload(event)" />
+                    </label>
+                  </div>
+                </div>
+              </div>
+
+              <div>
+                <label class="block text-xs font-semibold text-stone-600 mb-1">Ghi chú thời gian thực</label>
+                <textarea id="barista-note" rows="3" class="w-full px-3 py-2 rounded-xl border border-cream-200 text-sm" placeholder="VD: Đã vệ sinh máy pha, tồn 2 hộp sữa tươi..."></textarea>
+              </div>
+
+              <div class="grid grid-cols-2 gap-3 pt-1">
+                <button onclick="baristaAction('Vào ca')" ${lockCheckIn ? 'disabled' : ''} class="py-3 rounded-xl font-bold text-sm shadow flex items-center justify-center gap-2 transition ${lockCheckIn ? 'bg-stone-200 text-stone-400 cursor-not-allowed shadow-none' : 'bg-emerald-600 hover:bg-emerald-700 text-white'}">
+                  <i data-lucide="${lockCheckIn ? 'lock' : 'log-in'}" class="w-4 h-4"></i>
+                  <span>Điểm danh vào ca</span>
+                </button>
+                <button onclick="baristaAction('Kết thúc ca')" ${!canCheckOut ? 'disabled' : ''} class="py-3 rounded-xl font-bold text-sm shadow flex items-center justify-center gap-2 transition ${canCheckOut ? 'bg-ambercafe-600 hover:bg-amber-700 text-white' : 'bg-stone-200 text-stone-400 cursor-not-allowed shadow-none'}">
+                  <i data-lucide="${canCheckOut ? 'log-out' : 'lock'}" class="w-4 h-4"></i>
+                  <span>Kết thúc ca</span>
+                </button>
+              </div>
+              ${(att.hasCheckedIn || att.hasCheckedOut) ? `
+                <div class="text-[11px] text-center text-stone-500 pt-1">
+                  Lần gần nhất hôm nay: ${att.checkInTime ? `Vào ${att.checkInTime}` : ''} ${att.checkOutTime ? `• Ra ${att.checkOutTime}` : ''}
+                </div>
+              ` : ''}
+            </div>
+          </div>
+
+          <div class="bg-white rounded-2xl p-5 border border-cream-200 shadow-sm">
+            <h3 class="font-bold text-lg text-espresso-900 mb-3">Lịch sử chụp ảnh & điểm danh</h3>
+            <div class="space-y-3 max-h-[460px] overflow-y-auto pr-1">
+              ${state.photoLogs.length === 0 ? `<div class="text-xs text-stone-400 text-center py-8">Chưa có ảnh chụp thực tế nào</div>` : state.photoLogs.slice().reverse().map(p => `
+                <div class="p-3 rounded-xl bg-cream-50 border border-cream-200 flex gap-3">
+                  ${p.photoUrl
+                    ? `<img src="${p.photoUrl}" class="w-16 h-16 rounded-lg object-cover shrink-0 border" />`
+                    : `<div class="w-16 h-16 rounded-lg bg-espresso-900/10 flex items-center justify-center shrink-0 text-espresso-800"><i data-lucide="image" class="w-6 h-6"></i></div>`
+                  }
+                  <div class="min-w-0">
+                    <div class="flex items-center gap-2">
+                      <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${p.type === 'Vào ca' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">${escapeHtml(p.type)}</span>
+                      <span class="text-[11px] text-stone-500">${escapeHtml(p.timestamp)}</span>
+                    </div>
+                    <p class="text-xs text-espresso-900 mt-1">${escapeHtml(p.note || 'Không có ghi chú')}</p>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function handlePhotoUpload(e) {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = ev => {
+        pendingPhotoDataUrl = ev.target.result;
+        render();
+        toast('Đã đính kèm ảnh chụp quầy');
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function baristaAction(type) {
+      const user = getCurrentUser();
+      const note = document.getElementById('barista-note')?.value?.trim() || '';
+      const ts = nowFullStr();
+      state.photoLogs.push({
+        id: uid('pl'), userId: user.id, userName: user.name, type, timestamp: ts,
+        note: note || `Đã ${type.toLowerCase()}`, photoUrl: pendingPhotoDataUrl
+      });
+      if (type === 'Vào ca') {
+        state.shifts.unshift({
+          id: uid('s'), date: localDateStr(),
+          name: 'Ca thực tế (Pha chế)', userId: user.id, userName: user.name, role: user.role,
+          plannedStart: nowTimeStr(), plannedEnd: '--:--', actualCheckIn: isoLocalNow(), actualCheckOut: '',
+          editReason: '', status: 'working', lockedByCheckout: false
+        });
+      } else {
+        const today = localDateStr();
+        const s = state.shifts.find(x => x.userId === user.id && x.status === 'working')
+          || state.shifts.find(x => x.userId === user.id && x.date === today);
+        const checkOutNow = isoLocalNow();
+        if (s) {
+          s.actualCheckOut = checkOutNow;
+          s.status = 'completed';
+          s.lockedByCheckout = false;
+          if (!s.plannedEnd || s.plannedEnd === '--:--') s.plannedEnd = nowTimeStr();
+        }
+        DENOMINATIONS.forEach(d => { state.cashCounts[d] = 0; });
+        state.shiftClosingNote = '';
+      }
+      pendingPhotoDataUrl = null;
+      saveState(); render();
+      toast(type === 'Kết thúc ca' ? `Đã kết thúc ca lúc ${nowTimeStr()} (đã reset đếm tiền & ghi chú)` : `Đã ghi nhận ${type} lúc ${nowTimeStr()}`);
+    }
+
+    function renderBaristaRecipes() {
+      const recipes = state.menu.filter(m => m.sentToBarista);
+      return `
+        <div class="mb-4">
+          <h3 class="font-bold text-lg text-espresso-900">Công thức pha chế từ Admin (${recipes.length})</h3>
+          <p class="text-xs text-stone-500">Định lượng chuẩn đã được Admin phê duyệt và gửi xuống quầy.</p>
+        </div>
+        <div class="grid md:grid-cols-2 gap-4">
+          ${recipes.map(m => `
+            <div class="bg-white rounded-2xl p-5 border border-cream-200 shadow-sm">
+              <div class="flex items-center gap-3 mb-3">
+                <div class="w-10 h-10 rounded-xl text-white flex items-center justify-center" style="background:${escapeHtml(m.color || '#4A3126')}"><i data-lucide="coffee" class="w-5 h-5"></i></div>
+                <div>
+                  <div class="font-bold text-espresso-900">${escapeHtml(m.name)}</div>
+                  <div class="text-xs text-stone-500">${escapeHtml(m.category)}</div>
+                </div>
+              </div>
+              <div class="bg-cream-50 rounded-xl p-3 border border-cream-200 mb-3">
+                <div class="text-[11px] font-bold uppercase text-stone-500 mb-1.5">Nguyên liệu & Định lượng</div>
+                <ul class="space-y-1 text-sm">
+                  ${(m.recipe?.ingredients || []).map(i => `
+                    <li class="flex justify-between border-b border-dashed border-cream-200 last:border-0 pb-1">
+                      <span>${escapeHtml(i.name)}</span>
+                      <span class="font-bold text-espresso-900">${escapeHtml(i.qty)} ${escapeHtml(i.unit)}</span>
+                    </li>
+                  `).join('')}
+                </ul>
+              </div>
+              <div class="text-xs text-stone-700 whitespace-pre-line mb-2"><b class="text-espresso-900">Cách làm:</b>\n${escapeHtml(m.recipe?.steps || '-')}</div>
+              ${m.recipe?.note ? `<div class="text-xs bg-amber-50 text-amber-800 px-3 py-2 rounded-lg border border-amber-200"><b>Lưu ý:</b> ${escapeHtml(m.recipe.note)}</div>` : ''}
+            </div>
+          `).join('')}
+        </div>
+      `;
+    }
+
+    function renderBaristaRevenue(user) {
+      pruneOldTransactions(state);
+      const today = localDateStr();
+      const cashCountTotal = DENOMINATIONS.reduce((s, d) => s + d * Number(state.cashCounts[d] || 0), 0);
+      const waiterShiftTxs = state.transactions.filter(t => {
+        const isToday = !t.date || t.date === today;
+        if (!isToday) return false;
+        if (t.createdByRole === 'waiter') return true;
+        if (!t.createdByRole && t.createdBy && String(t.createdBy).toLowerCase().includes('phục vụ')) return true;
+        const creator = state.users.find(u => u.name === t.createdBy);
+        return creator ? creator.role === 'waiter' : false;
+      });
+      const txCash = waiterShiftTxs.filter(t => t.method === 'cash').reduce((s, t) => s + t.amount, 0);
+      const txTransfer = waiterShiftTxs.filter(t => t.method === 'transfer').reduce((s, t) => s + t.amount, 0);
+      const diff = cashCountTotal - txCash;
+      const unpaidTables = state.tables.filter(t => t.items && t.items.length > 0);
+      const unpaidTotal = unpaidTables.reduce((sum, t) => sum + t.items.reduce((s, i) => s + i.price * i.qty, 0), 0);
+
+      return `
+        <div class="grid grid-cols-2 lg:grid-cols-5 gap-3 mb-5">
+          <div class="bg-white rounded-2xl p-4 border border-cream-200">
+            <div class="text-xs text-stone-500">Tiền mặt (Phục vụ ca)</div>
+            <div class="text-lg font-extrabold text-emerald-700 mt-0.5">${fmtMoney(txCash)}</div>
+          </div>
+          <div class="bg-white rounded-2xl p-4 border border-cream-200">
+            <div class="text-xs text-stone-500">Chuyển khoản (Phục vụ ca)</div>
+            <div class="text-lg font-extrabold text-sky-700 mt-0.5">${fmtMoney(txTransfer)}</div>
+          </div>
+          <div class="bg-white rounded-2xl p-4 border border-cream-200">
+            <div class="text-xs text-stone-500">Tổng TM + CK</div>
+            <div class="text-lg font-extrabold text-espresso-900 mt-0.5">${fmtMoney(txCash + txTransfer)}</div>
+          </div>
+          <div class="bg-white rounded-2xl p-4 border border-cream-200">
+            <div class="text-xs text-stone-500">Chưa thanh toán (${unpaidTables.length} bàn)</div>
+            <div class="text-lg font-extrabold text-ambercafe-600 mt-0.5">${fmtMoney(unpaidTotal)}</div>
+          </div>
+          <div class="bg-white rounded-2xl p-4 border border-cream-200">
+            <div class="text-xs text-stone-500">Thực đếm (Két)</div>
+            <div class="text-lg font-extrabold text-espresso-900 mt-0.5">${fmtMoney(cashCountTotal)}</div>
+          </div>
+        </div>
+
+        <div class="grid lg:grid-cols-2 gap-4">
+          <div class="bg-white rounded-2xl p-5 border border-cream-200 shadow-sm">
+            <div class="flex items-center justify-between mb-3">
+              <h3 class="font-bold text-espresso-900">Công cụ đếm tiền theo mệnh giá</h3>
+              <button onclick="resetCashCount()" class="text-xs font-semibold text-rose-600 hover:underline">Đặt lại về 0</button>
+            </div>
+            <div class="space-y-2">
+              ${DENOMINATIONS.map(d => {
+                const qty = Number(state.cashCounts[d] || 0);
+                return `
+                  <div class="flex items-center justify-between gap-2 p-2 rounded-xl bg-cream-50 border border-cream-200">
+                    <span class="font-bold text-sm text-espresso-900 w-24">${fmtMoney(d)}</span>
+                    <div class="flex items-center gap-1.5">
+                      <button onclick="updateDenom(${d}, ${Math.max(0, qty - 1)})" class="w-8 h-8 rounded-lg bg-white border border-cream-200 font-bold hover:bg-cream-100">-</button>
+                      <input type="number" min="0" value="${qty}" onchange="updateDenom(${d}, this.value)" class="w-16 text-center py-1 rounded-lg border border-cream-200 text-sm font-semibold bg-white" />
+                      <button onclick="updateDenom(${d}, ${qty + 1})" class="w-8 h-8 rounded-lg bg-white border border-cream-200 font-bold hover:bg-cream-100">+</button>
+                    </div>
+                    <span class="text-sm font-bold text-ambercafe-600 text-right w-24">${fmtMoney(d * qty)}</span>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+            <div class="mt-4 pt-3 border-t border-cream-200 flex items-center justify-between">
+              <span class="font-bold text-espresso-900">Tổng tiền mặt thực đếm</span>
+              <span class="text-xl font-extrabold text-emerald-700">${fmtMoney(cashCountTotal)}</span>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-2xl p-5 border border-cream-200 shadow-sm flex flex-col">
+            <div class="flex items-center justify-between mb-3">
+              <div>
+                <h3 class="font-bold text-espresso-900">Doanh thu 1 ca (Phục vụ - thời gian thực)</h3>
+                <p class="text-[11px] text-stone-500">Chênh lệch: <b class="${diff === 0 ? 'text-emerald-700' : 'text-rose-600'}">${diff > 0 ? '+' : ''}${fmtMoney(diff)}</b></p>
+              </div>
+              <span class="px-2.5 py-1 rounded-full bg-stone-100 text-stone-600 text-[11px] font-semibold shrink-0">Chỉ xem</span>
+            </div>
+            <div class="space-y-2 max-h-72 overflow-y-auto flex-1">
+              ${waiterShiftTxs.length === 0 ? `<div class="text-xs text-stone-400 text-center py-6">Chưa có giao dịch nào từ Phục vụ trong ca</div>` : waiterShiftTxs.map(t => `
+                <div class="p-3 rounded-xl bg-cream-50 border border-cream-200 flex items-center justify-between gap-2">
+                  <div class="min-w-0">
+                    <div class="text-sm font-semibold truncate">${escapeHtml(t.note || 'Khoản thu/chi')}</div>
+                    <div class="text-xs text-stone-500">${escapeHtml(t.time)} • ${escapeHtml(t.createdBy)}</div>
+                  </div>
+                  <span class="font-bold text-sm shrink-0">${fmtMoney(t.amount)}</span>
+                </div>
+              `).join('')}
+            </div>
+
+            <div class="mt-4 pt-3 border-t border-cream-200">
+              <label class="block text-xs font-semibold text-stone-600 mb-1">Ghi chú tổng kết ca</label>
+              <textarea onchange="saveShiftClosingNote(this.value)" rows="2" class="w-full px-3 py-2 rounded-xl border border-cream-200 text-sm">${escapeHtml(state.shiftClosingNote || '')}</textarea>
+            </div>
+
+            <div class="mt-4">
+              <button onclick="openSubmitShiftReportModal()" class="w-full py-3 rounded-xl bg-espresso-900 hover:bg-espresso-800 text-white font-bold text-sm shadow flex items-center justify-center gap-2 transition">
+                <i data-lucide="send" class="w-4 h-4"></i>
+                <span>Chốt ca & Gửi lên Admin</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function openSubmitShiftReportModal() {
+      const cashCountTotal = DENOMINATIONS.reduce((s, d) => s + d * Number(state.cashCounts[d] || 0), 0);
+      const waiterShiftTxs = state.transactions.filter(t => {
+        if (t.createdByRole === 'waiter') return true;
+        if (!t.createdByRole && t.createdBy && String(t.createdBy).toLowerCase().includes('phục vụ')) return true;
+        const creator = state.users.find(u => u.name === t.createdBy);
+        return creator ? creator.role === 'waiter' : false;
+      });
+      const txTransfer = waiterShiftTxs.filter(t => t.method === 'transfer').reduce((s, t) => s + t.amount, 0);
+      const txCash = waiterShiftTxs.filter(t => t.method === 'cash').reduce((s, t) => s + t.amount, 0);
+      const diff = cashCountTotal - txCash;
+
+      openModal(`
+        <form onsubmit="submitShiftReport(event)" class="p-5 space-y-4">
+          <div class="flex items-center justify-between">
+            <h3 class="font-bold text-lg text-espresso-900">Xác nhận chốt ca & gửi Admin</h3>
+            <button type="button" onclick="closeModal()" class="p-1.5 rounded-lg hover:bg-cream-100"><i data-lucide="x" class="w-5 h-5"></i></button>
+          </div>
+          <div class="bg-cream-50 rounded-xl p-3.5 border border-cream-200 space-y-1.5 text-sm">
+            <div class="flex justify-between"><span class="text-stone-600">Tiền mặt thực đếm (két):</span><b class="text-emerald-700">${fmtMoney(cashCountTotal)}</b></div>
+            <div class="flex justify-between"><span class="text-stone-600">Chuyển khoản (Phục vụ ca):</span><b class="text-sky-700">${fmtMoney(txTransfer)}</b></div>
+            <div class="flex justify-between"><span class="text-stone-600">Chênh lệch với sổ ca:</span><b class="${diff === 0 ? 'text-emerald-700' : 'text-rose-600'}">${diff > 0 ? '+' : ''}${fmtMoney(diff)}</b></div>
+            <div class="flex justify-between pt-1.5 border-t border-cream-200"><span class="font-bold text-espresso-900">Tổng doanh thu gửi Admin:</span><b class="text-ambercafe-600">${fmtMoney(cashCountTotal + txTransfer)}</b></div>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-stone-600 mb-1">Tên ca làm</label>
+            <input name="shiftName" required value="Ca Pha chế (${nowTimeStr()})" class="w-full px-3 py-2 rounded-xl border border-cream-200 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-stone-600 mb-1">Ghi chú gửi Admin</label>
+            <textarea name="note" rows="2" class="w-full px-3 py-2 rounded-xl border border-cream-200 text-sm">${escapeHtml(state.shiftClosingNote || '')}</textarea>
+          </div>
+          <div class="flex justify-end gap-2">
+            <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl border border-cream-200 text-sm font-semibold">Hủy</button>
+            <button type="submit" class="px-4 py-2 rounded-xl bg-espresso-900 hover:bg-espresso-800 text-white text-sm font-semibold flex items-center gap-1.5">
+              <i data-lucide="send" class="w-4 h-4"></i> Xác nhận gửi Admin
+            </button>
+          </div>
+        </form>
+      `);
+    }
+
+    function submitShiftReport(e) {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      const user = getCurrentUser();
+      const cashCountTotal = DENOMINATIONS.reduce((s, d) => s + d * Number(state.cashCounts[d] || 0), 0);
+      const waiterShiftTxs = state.transactions.filter(t => {
+        if (t.createdByRole === 'waiter') return true;
+        if (!t.createdByRole && t.createdBy && String(t.createdBy).toLowerCase().includes('phục vụ')) return true;
+        const creator = state.users.find(u => u.name === t.createdBy);
+        return creator ? creator.role === 'waiter' : false;
+      });
+      const txTransfer = waiterShiftTxs.filter(t => t.method === 'transfer').reduce((s, t) => s + t.amount, 0);
+      const txCash = waiterShiftTxs.filter(t => t.method === 'cash').reduce((s, t) => s + t.amount, 0);
+      const diff = cashCountTotal - txCash;
+      const noteText = (fd.get('note') || '').trim();
+
+      state.shiftClosingNote = noteText;
+      state.shiftRevenues.unshift({
+        id: uid('sr'),
+        date: localDateStr(),
+        shiftName: fd.get('shiftName') || `Ca Pha chế (${nowTimeStr()})`,
+        staffName: user.name,
+        staffId: user.id,
+        staffRole: user.role,
+        createdAt: new Date().toISOString(),
+        cashTotal: cashCountTotal,
+        transferTotal: txTransfer,
+        orderCount: waiterShiftTxs.length,
+        cashDiff: diff,
+        note: noteText
+      });
+
+      saveState();
+      closeModal();
+      render();
+      toast('Đã chốt ca & gửi báo cáo doanh thu lên Admin!');
+    }
+
+    function updateDenom(d, val) {
+      state.cashCounts[d] = Math.max(0, Number(val) || 0);
+      saveState(); render();
+    }
+    function resetCashCount() {
+      DENOMINATIONS.forEach(d => state.cashCounts[d] = 0);
+      saveState(); render(); toast('Đã đặt lại bảng đếm tiền');
+    }
+    function saveShiftClosingNote(val) {
+      state.shiftClosingNote = val;
+      saveState(); toast('Đã lưu ghi chú ca');
+    }
+
+    /*************************************************************************
+     * WAITER (PHỤC VỤ) VIEWS
+     *************************************************************************/
+    function normalizeVi(str = '') {
+      return str.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd');
+    }
+
+    function setPosSearch(val) {
+      posSearchQuery = val;
+      const input = document.getElementById('pos-search-input');
+      const pos = input ? input.selectionStart : val.length;
+      render();
+      const newInput = document.getElementById('pos-search-input');
+      if (newInput) {
+        newInput.focus();
+        try { newInput.setSelectionRange(pos, pos); } catch (e) {}
+      }
+    }
+
+    function setTableSearch(val) {
+      tableSearchQuery = val;
+      const input = document.getElementById('table-search-input');
+      const pos = input ? input.selectionStart : val.length;
+      render();
+      const newInput = document.getElementById('table-search-input');
+      if (newInput) {
+        newInput.focus();
+        try { newInput.setSelectionRange(pos, pos); } catch (e) {}
+      }
+    }
+
+    function renderWaiterPOS(user) {
+      const selected = state.tables.find(t => t.id === state.selectedTableId);
+      const total = selected ? selected.items.reduce((s, i) => s + i.price * i.qty, 0) : 0;
+
+      const tq = normalizeVi(tableSearchQuery.trim());
+      const filteredTables = tq
+        ? state.tables.filter(t => normalizeVi(t.name).includes(tq) || normalizeVi(t.area).includes(tq))
+        : state.tables;
+
+      const q = normalizeVi(posSearchQuery.trim());
+      const filteredMenu = q
+        ? state.menu.filter(m => normalizeVi(m.name).includes(q) || normalizeVi(m.category).includes(q))
+        : state.menu;
+
+      return `
+        <div class="grid lg:grid-cols-12 gap-4">
+          <div class="lg:col-span-5">
+            <h3 class="font-bold text-espresso-900 mb-3">Chọn số bàn</h3>
+            <div class="relative mb-3">
+              <i data-lucide="search" class="w-4 h-4 text-stone-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+              <input
+                id="table-search-input"
+                type="text"
+                value="${escapeHtml(tableSearchQuery)}"
+                oninput="setTableSearch(this.value)"
+                placeholder="Tìm số bàn hoặc khu vực..."
+                class="w-full pl-9 pr-20 py-2.5 rounded-xl border border-cream-200 bg-white focus:outline-none focus:ring-2 focus:ring-ambercafe-500/40 text-sm"
+              />
+              ${tableSearchQuery ? `
+                <button type="button" onclick="setTableSearch('')" class="absolute right-2 top-1/2 -translate-y-1/2 px-2 py-1 rounded-lg bg-cream-100 hover:bg-cream-200 text-stone-700 text-xs font-semibold flex items-center gap-1" title="Xóa tìm kiếm bàn">
+                  <i data-lucide="x" class="w-3.5 h-3.5"></i><span>Xóa</span>
+                </button>
+              ` : ''}
+            </div>
+
+            ${filteredTables.length === 0 ? `
+              <div class="text-center py-6 text-xs text-stone-400 bg-cream-50 rounded-xl border border-dashed border-cream-200">
+                ${tableSearchQuery ? `Không tìm thấy số bàn phù hợp với "${escapeHtml(tableSearchQuery)}"` : 'Chưa có bàn nào. Hãy thêm bàn ở mục Quản lý bàn.'}
+              </div>
+            ` : `
+              <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-2 gap-2.5">
+                ${filteredTables.map(t => {
+                  const isSel = t.id === state.selectedTableId;
+                  const qty = t.items.reduce((s, i) => s + i.qty, 0);
+                  return `
+                    <button onclick="selectTable('${t.id}')" class="p-3.5 rounded-2xl border text-left transition shadow-sm ${isSel ? 'bg-espresso-900 text-white border-espresso-900' : t.status === 'occupied' ? 'bg-amber-50 border-amber-300 text-espresso-900' : 'bg-white border-cream-200 hover:bg-cream-50'}">
+                      <div class="flex items-center justify-between">
+                        <span class="font-bold text-sm">${escapeHtml(t.name)}</span>
+                        <span class="w-2.5 h-2.5 rounded-full ${t.status === 'occupied' ? 'bg-amber-500' : t.status === 'reserved' ? 'bg-sky-500' : 'bg-emerald-500'}"></span>
+                      </div>
+                      <div class="text-xs mt-1 ${isSel ? 'text-cream-200' : 'text-stone-500'}">${qty ? `${qty} món` : escapeHtml(t.area)}</div>
+                    </button>
+                  `;
+                }).join('')}
+              </div>
+            `}
+          </div>
+
+          <div class="lg:col-span-7 bg-white rounded-2xl p-4 md:p-5 border border-cream-200 shadow-sm">
+            ${!selected ? `
+              <div class="py-12 text-center text-stone-400">
+                <i data-lucide="utensils" class="w-10 h-10 mx-auto mb-2 opacity-60"></i>
+                <p class="text-sm font-medium">Chạm vào một bàn bên trái để bắt đầu gọi món</p>
+              </div>
+            ` : `
+              <div class="flex items-center justify-between mb-3 pb-3 border-b border-cream-200">
+                <div>
+                  <h3 class="font-bold text-lg text-espresso-900">${escapeHtml(selected.name)}</h3>
+                  <p class="text-xs text-stone-500">${escapeHtml(selected.area)} • ${selected.items.reduce((s, i) => s + i.qty, 0)} món</p>
+                </div>
+                <span class="text-lg font-extrabold text-ambercafe-600">${fmtMoney(total)}</span>
+              </div>
+
+              <div class="relative mb-3">
+                <i data-lucide="search" class="w-4 h-4 text-stone-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+                <input
+                  id="pos-search-input"
+                  type="text"
+                  value="${escapeHtml(posSearchQuery)}"
+                  oninput="setPosSearch(this.value)"
+                  placeholder="Tìm kiếm món uống..."
+                  class="w-full pl-9 pr-20 py-2.5 rounded-xl border border-cream-200 bg-cream-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-ambercafe-500/40 text-sm"
+                />
+                ${posSearchQuery ? `
+                  <button type="button" onclick="setPosSearch('')" class="absolute right-2 top-1/2 -translate-y-1/2 px-2 py-1 rounded-lg bg-cream-100 hover:bg-cream-200 text-stone-700 text-xs font-semibold flex items-center gap-1" title="Xóa tìm kiếm">
+                    <i data-lucide="x" class="w-3.5 h-3.5"></i><span>Xóa</span>
+                  </button>
+                ` : ''}
+              </div>
+
+              ${filteredMenu.length === 0 ? `
+                <div class="text-center py-6 text-xs text-stone-400 bg-cream-50 rounded-xl border border-dashed border-cream-200 mb-4">
+                  Không tìm thấy món uống phù hợp với "${escapeHtml(posSearchQuery)}"
+                </div>
+              ` : `
+                <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 mb-4">
+                  ${filteredMenu.map(m => `
+                    <button onclick="addItemToTable('${selected.id}', '${m.id}')" class="p-2.5 rounded-xl bg-cream-50 hover:bg-amber-50 border border-cream-200 text-left transition active:scale-95">
+                      <div class="font-semibold text-xs text-espresso-900 truncate">${escapeHtml(m.name)}</div>
+                      <div class="text-xs font-bold text-ambercafe-600 mt-0.5">${fmtMoney(m.price)}</div>
+                    </button>
+                  `).join('')}
+                </div>
+              `}
+
+              <div class="space-y-2 max-h-60 overflow-y-auto mb-4">
+                ${selected.items.length === 0 ? `<div class="text-xs text-stone-400 text-center py-4">Chưa có món nào trong bàn</div>` : selected.items.map((item, idx) => `
+                  <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-cream-50 border border-cream-200">
+                    <div class="min-w-0 flex-1">
+                      <div class="font-semibold text-sm">${escapeHtml(item.name)}</div>
+                      <div class="text-xs text-stone-500">${fmtMoney(item.price)}</div>
+                    </div>
+                    <div class="flex items-center gap-1.5">
+                      <button onclick="changeItemQty('${selected.id}', ${idx}, -1)" class="w-7 h-7 rounded-lg bg-white border border-cream-200 font-bold">-</button>
+                      <span class="w-6 text-center font-bold text-sm">${item.qty}</span>
+                      <button onclick="changeItemQty('${selected.id}', ${idx}, 1)" class="w-7 h-7 rounded-lg bg-white border border-cream-200 font-bold">+</button>
+                    </div>
+                    <div class="text-sm font-bold w-20 text-right">${fmtMoney(item.price * item.qty)}</div>
+                  </div>
+                `).join('')}
+              </div>
+
+              ${selected.items.length > 0 ? `
+                <div class="grid grid-cols-2 gap-2.5 pt-2 border-t border-cream-200">
+                  <button onclick="payTable('${selected.id}', 'cash')" class="py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm shadow">Thanh toán Tiền mặt</button>
+                  <button onclick="payTable('${selected.id}', 'transfer')" class="py-3 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-bold text-sm shadow">Chuyển khoản</button>
+                </div>
+              ` : ''}
+            `}
+          </div>
+        </div>
+      `;
+    }
+
+    function selectTable(id) { state.selectedTableId = id; saveState(); render(); }
+    function addItemToTable(tableId, menuId) {
+      const t = state.tables.find(x => x.id === tableId);
+      const m = state.menu.find(x => x.id === menuId);
+      if (!t || !m) return;
+      const existing = t.items.find(i => i.menuId === m.id);
+      if (existing) existing.qty += 1;
+      else t.items.push({ menuId: m.id, name: m.name, price: m.price, qty: 1, note: '' });
+      t.status = 'occupied';
+      saveState(); render();
+    }
+    function changeItemQty(tableId, idx, delta) {
+      const t = state.tables.find(x => x.id === tableId);
+      if (!t || !t.items[idx]) return;
+      t.items[idx].qty += delta;
+      if (t.items[idx].qty <= 0) t.items.splice(idx, 1);
+      if (t.items.length === 0) t.status = 'available';
+      saveState(); render();
+    }
+    function payTable(tableId, method) {
+      const t = state.tables.find(x => x.id === tableId);
+      const user = getCurrentUser();
+      if (!t || !t.items.length) return;
+      const total = t.items.reduce((s, i) => s + i.price * i.qty, 0);
+      const today = localDateStr();
+      const nowT = nowTimeStr();
+
+      if (!Array.isArray(state.soldItems)) state.soldItems = [];
+      t.items.forEach(i => {
+        state.soldItems.push({
+          id: uid('sold'),
+          menuId: i.menuId,
+          name: i.name,
+          price: i.price,
+          qty: i.qty,
+          total: i.price * i.qty,
+          date: today,
+          time: nowT,
+          tableName: t.name
+        });
+      });
+
+      state.transactions.push({
+        id: uid('tx'), date: today, time: nowT, method, amount: total,
+        note: `Thanh toán ${t.name} (${t.items.reduce((s, i) => s + i.qty, 0)} món)`,
+        createdBy: user.name,
+        createdByRole: user.role
+      });
+      t.items = [];
+      t.status = 'available';
+      saveState(); render();
+      toast(`Đã thanh toán ${fmtMoney(total)} (${method === 'cash' ? 'Tiền mặt' : 'Chuyển khoản'})`);
+    }
+
+    function renderWaiterCheckin(user) {
+      const myShifts = state.shifts.filter(s => s.userId === user.id);
+      const att = getTodayAttendance(user.id);
+      const isWorking = isUserWorking(user.id);
+      const canCheckOut = isWorking;
+      return `
+        <div class="max-w-xl mx-auto space-y-4">
+          <div class="bg-white rounded-2xl p-6 border border-cream-200 shadow-sm text-center">
+            <div class="text-xs font-semibold uppercase text-stone-500">Điểm danh Phục vụ</div>
+            <div class="text-3xl font-extrabold text-espresso-900 mt-1">${nowTimeStr()}</div>
+            <p class="text-xs text-stone-500 mt-1">
+              ${(att.hasCheckedIn || att.hasCheckedOut)
+                ? `Lần gần nhất: ${att.checkInTime ? `Vào ${att.checkInTime}` : ''} ${att.checkOutTime ? `• Ra ${att.checkOutTime}` : ''}`
+                : 'Bấm Vào ca để mở khóa nút Kết thúc ca'}
+            </p>
+            <div class="grid grid-cols-2 gap-3 mt-5">
+              <button onclick="waiterCheckIn()" ${isWorking ? 'disabled' : ''} class="py-3.5 rounded-xl font-bold text-sm shadow flex items-center justify-center gap-2 transition ${isWorking ? 'bg-stone-200 text-stone-400 cursor-not-allowed shadow-none' : 'bg-emerald-600 hover:bg-emerald-700 text-white'}">
+                <i data-lucide="${isWorking ? 'lock' : 'log-in'}" class="w-4 h-4"></i>
+                <span>Điểm danh vào ca</span>
+              </button>
+              <button onclick="waiterCheckOut()" ${!canCheckOut ? 'disabled' : ''} class="py-3.5 rounded-xl font-bold text-sm shadow flex items-center justify-center gap-2 transition ${canCheckOut ? 'bg-ambercafe-600 hover:bg-amber-700 text-white' : 'bg-stone-200 text-stone-400 cursor-not-allowed shadow-none'}">
+                <i data-lucide="${canCheckOut ? 'log-out' : 'lock'}" class="w-4 h-4"></i>
+                <span>Kết thúc ca</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-2xl p-5 border border-cream-200 shadow-sm">
+            <h3 class="font-bold text-espresso-900 mb-3">Lịch sử chấm công của bạn</h3>
+            <div class="space-y-2">
+              ${myShifts.map(s => `
+                <div class="p-3 rounded-xl bg-cream-50 border border-cream-200 flex justify-between text-xs">
+                  <div>
+                    <div class="font-bold text-espresso-900">${escapeHtml(s.name)}</div>
+                    <div class="text-stone-500">${escapeHtml(s.date)}</div>
+                  </div>
+                  <div class="text-right">
+                    <div class="text-emerald-700 font-semibold">Vào: ${s.actualCheckIn ? s.actualCheckIn.slice(11, 16) : '-'}</div>
+                    <div class="text-ambercafe-600 font-semibold">Ra: ${s.actualCheckOut ? s.actualCheckOut.slice(11, 16) : 'Đang làm'}</div>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function waiterCheckIn() {
+      const user = getCurrentUser();
+      state.shifts.unshift({
+        id: uid('s'), date: localDateStr(),
+        name: 'Ca Phục vụ', userId: user.id, userName: user.name, role: user.role,
+        plannedStart: nowTimeStr(), plannedEnd: '--:--', actualCheckIn: isoLocalNow(), actualCheckOut: '',
+        editReason: '', status: 'working', lockedByCheckout: false
+      });
+      saveState(); render(); toast(`Đã điểm danh Vào ca lúc ${nowTimeStr()}`);
+    }
+    function waiterCheckOut() {
+      const user = getCurrentUser();
+      const today = localDateStr();
+      const activeShift = state.shifts.find(s => s.userId === user.id && s.status === 'working')
+        || state.shifts.find(s => s.userId === user.id && s.date === today);
+      const checkOutNow = isoLocalNow();
+      if (activeShift) {
+        activeShift.actualCheckOut = checkOutNow;
+        activeShift.status = 'completed';
+        activeShift.lockedByCheckout = false;
+        if (!activeShift.plannedEnd || activeShift.plannedEnd === '--:--') activeShift.plannedEnd = nowTimeStr();
+      }
+      saveState(); render();
+      toast(`Đã kết thúc ca! Dữ liệu doanh thu ca vẫn được giữ cho Pha chế đến 00h.`);
+    }
+
+    // Live clock + automatic midnight (00:00) pruning
+    let lastKnownDate = localDateStr();
+    setInterval(() => {
+      const el = document.getElementById('live-clock');
+      if (el) el.textContent = nowFullStr();
+      const currentDate = localDateStr();
+      if (currentDate !== lastKnownDate) {
+        lastKnownDate = currentDate;
+        const prevLen = (state.transactions || []).length;
+        pruneOldTransactions(state);
+        if (state.transactions.length !== prevLen) {
+          saveState();
+        }
+        render();
+        toast('Đã qua 00:00 — Tự động xóa giao dịch thời gian thực của ngày cũ');
+      }
+    }, 1000);
+
+    // Boot app
+    applyTheme(currentTheme);
+    render();
+  </script>
+</body>
+</html>
