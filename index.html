@@ -3558,4 +3558,61 @@
     render();
   </script>
 </body>
+<script>
+(function () {
+  const DB_URL = 'https://vasu-cafe-default-rtdb.asia-southeast1.firebasedatabase.app';
+  const NODE = 'vasu_cafe_sync_v1';
+  let timer = null;
+  let lastCloudHash = '';
+  let applyingCloud = false;
+
+  const origSetItem = localStorage.setItem.bind(localStorage);
+  localStorage.setItem = function (key, value) {
+    origSetItem(key, value);
+    if (applyingCloud) return;
+    if (key === NODE || /vasu|cafe|state|data|menu|table|user/i.test(key)) {
+      clearTimeout(timer);
+      timer = setTimeout(() => {
+        fetch(`${DB_URL}/${NODE}/${encodeURIComponent(key)}.json`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ value, updatedAt: Date.now() })
+        }).catch(() => {});
+      }, 400);
+    }
+  };
+
+  async function pullFromFirebase() {
+    try {
+      const res = await fetch(`${DB_URL}/${NODE}.json`);
+      if (!res.ok) return;
+      const data = await res.json();
+      if (!data || typeof data !== 'object') return;
+
+      const hash = JSON.stringify(data);
+      if (hash === lastCloudHash) return;
+      lastCloudHash = hash;
+
+      let changed = false;
+      applyingCloud = true;
+      for (const [key, item] of Object.entries(data)) {
+        if (item && typeof item.value === 'string' && localStorage.getItem(key) !== item.value) {
+          origSetItem(key, item.value);
+          changed = true;
+        }
+      }
+      applyingCloud = false;
+
+      if (changed && !document.querySelector('input:focus, textarea:focus')) {
+        location.reload();
+      }
+    } catch (e) {
+      applyingCloud = false;
+    }
+  }
+
+  pullFromFirebase();
+  setInterval(pullFromFirebase, 5000);
+})();
+</script>
 </html>
