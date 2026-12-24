@@ -606,9 +606,12 @@
     const THEME_KEY = 'vasu_cafe_theme_v1';
     const DRAGON_KEY = 'vasu_cafe_dragon_v1';
     const DENOMINATIONS = [500000, 200000, 100000, 50000, 20000, 10000, 5000, 2000, 1000];
+    const WAITER_BILL_VOID_LIMIT = 2;
+    const WAITER_ITEM_VOID_LIMIT = 3;
     let posSearchQuery = '';
     let tableSearchQuery = '';
     let inventorySearchQuery = '';
+    let recipeSearchQuery = '';
     let currentTheme = localStorage.getItem(THEME_KEY) || 'default';
     let showDragon = localStorage.getItem(DRAGON_KEY) !== '0';
 
@@ -668,7 +671,7 @@
         selectedTableId: null,
         users,
         tables: includeDemo ? [
-          { id: 't-1', name: 'Bàn 1', area: 'Trong nhà', status: 'available', items: [] },
+          { id: 't-1', name: 'Bàn 1', area: 'Trong nhà', status: 'occupied', items: [{ menuId: 'm-1', name: 'Cà phê sữa đá', price: 29000, qty: 2, note: '' }] },
           { id: 't-2', name: 'Bàn 2', area: 'Trong nhà', status: 'occupied', items: [{ menuId: 'm-1', name: 'Cà phê sữa đá', price: 29000, qty: 2, note: '' }] },
           { id: 't-3', name: 'Bàn 3', area: 'Ngoài trời', status: 'available', items: [] },
           { id: 't-4', name: 'Mang về 1', area: 'Mang về', status: 'available', items: [] }
@@ -710,16 +713,118 @@
           { id: 'inv-1', name: 'Hạt cà phê rang', unit: 'kg', importedQty: 20, soldQty: 6, note: 'Rang mộc' },
           { id: 'inv-2', name: 'Sữa tươi không đường', unit: 'hộp', importedQty: 48, soldQty: 15, note: '1L/hộp' }
         ] : [],
+        voidLogs: [],
+        billVoidLogs: [],
         shiftClosingNote: ''
       };
     }
 
     let state = loadState();
 
+    function normalizeTableBills(table) {
+      if (!table) return { bills: [], activeBillId: null };
+      if (!Array.isArray(table.bills) || table.bills.length === 0) {
+        const billId = uid('bill');
+        const items = Array.isArray(table.items) ? table.items.map(i => ({ ...i })) : [];
+        table.bills = [{ id: billId, name: 'Bill 1', items }];
+        table.activeBillId = billId;
+      }
+      if (!table.bills.some(b => b.id === table.activeBillId)) {
+        table.activeBillId = table.bills[0].id;
+      }
+      const activeBill = table.bills.find(b => b.id === table.activeBillId) || table.bills[0];
+      table.items = activeBill.items;
+      return { bills: table.bills, activeBillId: activeBill.id };
+    }
+
+    function getActiveBill(table) {
+      normalizeTableBills(table);
+      return table.bills.find(b => b.id === table.activeBillId) || table.bills[0];
+    }
+
+    function syncTableStatus(table) {
+      if (!table) return;
+      normalizeTableBills(table);
+      const hasAnyItem = table.bills.some(b => Array.isArray(b.items) && b.items.length > 0);
+      if (hasAnyItem) {
+        table.status = 'occupied';
+      } else if (table.status === 'occupied') {
+        table.status = 'available';
+      }
+    }
+
+    function getTableAllItems(table) {
+      normalizeTableBills(table);
+      return table.bills.flatMap(b => Array.isArray(b.items) ? b.items : []);
+    }
+
+    function getTableTotalAmount(table) {
+      return getTableAllItems(table).reduce((s, i) => s + Number(i.price || 0) * Number(i.qty || 0), 0);
+    }
+
+    function getTableTotalQty(table) {
+      return getTableAllItems(table).reduce((s, i) => s + Number(i.qty || 0), 0);
+    }
+
     function pruneOldTransactions(s) {
       if (!s || !Array.isArray(s.transactions)) return;
       const today = localDateStr();
       s.transactions = s.transactions.filter(t => !t.date || t.date === today);
+    }
+
+    function pruneOldVoidLogs(s) {
+      if (!s) return false;
+      const today = localDateStr();
+      let changed = false;
+
+      if (Array.isArray(s.voidLogs)) {
+        const before = s.voidLogs.length;
+        s.voidLogs = s.voidLogs.filter(l => !l.date || l.date === today);
+        if (s.voidLogs.length !== before) changed = true;
+      }
+
+      if (Array.isArray(s.billVoidLogs)) {
+        const beforeBill = s.billVoidLogs.length;
+        s.billVoidLogs = s.billVoidLogs.filter(l => !l.date || l.date === today);
+        if (s.billVoidLogs.length !== beforeBill) changed = true;
+      }
+
+      return changed;
+    }
+
+    function isWaiterPhotoLog(p) {
+      if (!p) return false;
+      const u = state.users.find(x => x.id === p.userId || x.name === p.userName);
+      if (u) return u.role === 'waiter';
+      const nameLower = String(p.userName || '').toLowerCase();
+      const noteLower = String(p.note || '').toLowerCase();
+      return nameLower.includes('phục vụ') || noteLower.includes('kho nước ngọt');
+    }
+
+    function getPhotoLogDateStr(p) {
+      if (!p) return '';
+      if (p.date) return String(p.date);
+      const ts = String(p.timestamp || '');
+      const match = ts.match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+      if (match) {
+        const dd = match[1].padStart(2, '0');
+        const mm = match[2].padStart(2, '0');
+        const yyyy = match[3];
+        return `${yyyy}-${mm}-${dd}`;
+      }
+      return '';
+    }
+
+    function pruneOldWaiterPhotoLogs(s) {
+      if (!s || !Array.isArray(s.photoLogs)) return false;
+      const today = localDateStr();
+      const before = s.photoLogs.length;
+      s.photoLogs = s.photoLogs.filter(p => {
+        if (!isWaiterPhotoLog(p)) return true;
+        const pDate = getPhotoLogDateStr(p);
+        return !pDate || pDate === today;
+      });
+      return s.photoLogs.length !== before;
     }
 
     function loadState() {
@@ -732,7 +837,29 @@
           if (!Array.isArray(parsed.inventory)) parsed.inventory = [];
           if (!Array.isArray(parsed.shiftRevenues)) parsed.shiftRevenues = [];
           if (!Array.isArray(parsed.transactions)) parsed.transactions = [];
+          if (!Array.isArray(parsed.voidLogs)) parsed.voidLogs = [];
+          if (!Array.isArray(parsed.billVoidLogs)) parsed.billVoidLogs = [];
+          if (Array.isArray(parsed.tables)) {
+            parsed.tables.forEach(t => {
+              normalizeTableBills(t);
+              syncTableStatus(t);
+            });
+          }
           pruneOldTransactions(parsed);
+          pruneOldVoidLogs(parsed);
+          if (Array.isArray(parsed.photoLogs)) {
+            const today = localDateStr();
+            parsed.photoLogs = parsed.photoLogs.filter(p => {
+              const u = Array.isArray(parsed.users) ? parsed.users.find(x => x.id === p.userId || x.name === p.userName) : null;
+              const isWaiter = u ? u.role === 'waiter' : (String(p.userName || '').toLowerCase().includes('phục vụ') || String(p.note || '').toLowerCase().includes('kho nước ngọt'));
+              if (!isWaiter) return true;
+              const d = p.date || (() => {
+                const m = String(p.timestamp || '').match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+                return m ? `${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}` : '';
+              })();
+              return !d || d === today;
+            });
+          }
           return parsed;
         }
       } catch (e) { console.error(e); }
@@ -742,7 +869,22 @@
     }
 
     function saveState(s = state) {
-      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(s)); } catch (e) { console.error(e); }
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(s));
+      } catch (e) {
+        console.error(e);
+        if (e && (e.name === 'QuotaExceededError' || e.name === 'NS_ERROR_DOM_QUOTA_REACHED')) {
+          if (Array.isArray(s.photoLogs) && s.photoLogs.length > 5) {
+            s.photoLogs = s.photoLogs.slice(-5);
+            try {
+              localStorage.setItem(STORAGE_KEY, JSON.stringify(s));
+              toast('Bộ nhớ gần đầy — đã tự động dọn bớt ảnh cũ để lưu dữ liệu', 'warn');
+              return;
+            } catch (e2) {}
+          }
+          toast('Bộ nhớ trình duyệt đã đầy! Hãy xóa bớt ảnh điểm danh cũ.', 'error');
+        }
+      }
     }
 
     function escapeHtml(str = '') {
@@ -1372,15 +1514,6 @@
                 <span>Đăng nhập</span>
               </button>
 
-              <button
-                type="button"
-                onclick="seedDemoFromLogin()"
-                class="w-full py-2.5 rounded-xl bg-cream-100 hover:bg-cream-200 text-espresso-900 font-semibold text-xs border border-cream-200 flex items-center justify-center gap-1.5 transition"
-              >
-                <i data-lucide="database" class="w-3.5 h-3.5"></i>
-                <span>Nạp tài khoản & dữ liệu mẫu (subadmin / phache / phucvu)</span>
-              </button>
-
               <div class="pt-3 border-t border-cream-200 text-center text-[11px] text-stone-500">
                 Tài khoản Admin mặc định: <b class="text-espresso-900">admin</b> / mật khẩu <b class="text-espresso-900">123</b>
               </div>
@@ -1722,68 +1855,7 @@
 
         ${renderTopSellingChart()}
 
-        <div class="grid md:grid-cols-2 gap-4">
-          <div class="bg-white rounded-2xl p-5 border border-cream-200 shadow-sm">
-            <div class="flex items-center justify-between mb-3">
-              <h3 class="font-bold text-espresso-900">Giao dịch gần đây</h3>
-              <button onclick="setTab('admin-revenue')" class="text-xs font-semibold text-ambercafe-600 hover:underline">Xem tất cả</button>
-            </div>
-            <div class="space-y-2.5">
-              ${state.transactions.length === 0 ? `<div class="text-xs text-stone-400 text-center py-6">Chưa có giao dịch hôm nay</div>` : state.transactions.slice(-5).reverse().map(t => `
-                <div class="flex items-center justify-between p-3 rounded-xl bg-cream-50 border border-cream-200">
-                  <div>
-                    <div class="text-sm font-semibold">${escapeHtml(t.note || 'Giao dịch')}</div>
-                    <div class="text-xs text-stone-500">${escapeHtml(t.time || '')} • ${escapeHtml(t.createdBy || '')}</div>
-                  </div>
-                  <div class="text-right">
-                    <div class="font-bold text-sm ${t.method === 'cash' ? 'text-emerald-700' : 'text-sky-700'}">${fmtMoney(t.amount)}</div>
-                    <div class="text-[10px] font-semibold uppercase text-stone-500">${t.method === 'cash' ? 'Tiền mặt' : 'Chuyển khoản'}</div>
-                  </div>
-                </div>
-              `).join('')}
-            </div>
-          </div>
-
-          <div class="bg-white rounded-2xl p-5 border border-cream-200 shadow-sm">
-            <div class="flex items-center justify-between mb-3">
-              <h3 class="font-bold text-espresso-900">Lịch sử ảnh quầy Pha chế</h3>
-              <button onclick="setTab('admin-shifts')" class="text-xs font-semibold text-ambercafe-600 hover:underline">Quản lý ca</button>
-            </div>
-            <div class="space-y-3">
-              ${state.photoLogs.length === 0 ? `<div class="text-xs text-stone-400 text-center py-6">Chưa có ảnh quầy nào (${sentRecipes} công thức đã gửi)</div>` : state.photoLogs.slice(-3).reverse().map(p => `
-                <div class="p-3 rounded-xl bg-cream-50 border border-cream-200 flex gap-3">
-                  ${p.photoUrl
-                    ? `<img src="${p.photoUrl}" class="w-16 h-16 rounded-lg object-cover shrink-0 border" />`
-                    : `<div class="w-16 h-16 rounded-lg bg-espresso-900/10 flex items-center justify-center shrink-0 text-espresso-800"><i data-lucide="camera" class="w-6 h-6"></i></div>`
-                  }
-                  <div class="min-w-0">
-                    <div class="flex items-center gap-2">
-                      <span class="text-xs font-bold text-espresso-900">${escapeHtml(p.userName)}</span>
-                      <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold ${p.type === 'Vào ca' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">${escapeHtml(p.type)}</span>
-                    </div>
-                    <div class="text-[11px] text-stone-500 mt-0.5">${escapeHtml(p.timestamp)}</div>
-                    <p class="text-xs text-stone-700 mt-1">${escapeHtml(p.note)}</p>
-                  </div>
-                </div>
-              `).join('')}
-            </div>
-          </div>
-        </div>
-      `;
-    }
-
-    // 1. Tài khoản & Phân quyền
-    function renderAdminAccounts() {
-      return `
-        <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
-          <div>
-            <h3 class="font-bold text-lg text-espresso-900">Tài khoản & Phân quyền</h3>
-            <p class="text-xs text-stone-500">Thêm/xóa/sửa Admin phụ, Pha chế, Phục vụ và bật tắt quyền chi tiết.</p>
-          </div>
-          <button onclick="openAccountModal()" class="px-4 py-2.5 rounded-xl bg-espresso-900 text-white text-sm font-semibold hover:bg-espresso-800 flex items-center gap-2 shadow">
-            <i data-lucide="user-plus" class="w-4 h-4"></i> Thêm tài khoản
-          </button>
-        </div>
+        ${renderAdminVoidLogsPanel()}
 
         <div class="grid md:grid-cols-2 gap-4">
           ${state.users.map(u => `
@@ -1818,6 +1890,67 @@
           `).join('')}
         </div>
       `;
+    }
+
+    function renderAdminAccounts() {
+      return `
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+          <div>
+            <h3 class="font-bold text-lg text-espresso-900">Tài khoản & Phân quyền (${state.users.length})</h3>
+            <p class="text-xs text-stone-500">Quản lý tài khoản Admin phụ, Pha chế, Phục vụ, lương theo giờ và quyền truy cập.</p>
+          </div>
+          <button onclick="openAccountModal()" class="px-4 py-2.5 rounded-xl bg-espresso-900 text-white text-sm font-semibold flex items-center gap-2 shadow">
+            <i data-lucide="user-plus" class="w-4 h-4"></i> Thêm tài khoản
+          </button>
+        </div>
+
+        <div class="grid md:grid-cols-2 gap-4">
+          ${state.users.map(u => `
+            <div class="bg-white rounded-2xl p-4 border border-cream-200 shadow-sm flex flex-col justify-between">
+              <div>
+                <div class="flex items-start justify-between gap-2">
+                  <div>
+                    <div class="font-bold text-espresso-900">${escapeHtml(u.name)}</div>
+                    <div class="text-xs text-stone-500 mt-0.5">Username: <b>${escapeHtml(u.username)}</b> • MK: <b>${escapeHtml(u.password)}</b> • SĐT: ${escapeHtml(u.phone || '-')}</div>
+                    <div class="text-xs font-semibold text-emerald-700 mt-1">Lương theo giờ: ${fmtMoney(u.hourlyRate || 0)}/1h</div>
+                  </div>
+                  <span class="px-2.5 py-1 rounded-full text-xs font-semibold shrink-0 ${getRoleBadge(u.role)}">${getRoleLabel(u.role)}</span>
+                </div>
+                <div class="mt-3 flex flex-wrap gap-1.5">
+                  ${(u.permissions || []).slice(0, 6).map(pk => {
+                    const p = ALL_PERMISSIONS.find(x => x.key === pk);
+                    return p ? `<span class="text-[10px] px-2 py-0.5 rounded-md bg-cream-100 text-espresso-800">${escapeHtml(p.label)}</span>` : '';
+                  }).join('')}
+                  ${(u.permissions || []).length > 6 ? `<span class="text-[10px] px-2 py-0.5 rounded-md bg-amber-100 text-amber-800">+${u.permissions.length - 6} quyền</span>` : ''}
+                </div>
+              </div>
+              <div class="mt-4 pt-3 border-t border-cream-200 flex items-center justify-between gap-2">
+                <span class="text-xs font-semibold ${u.status === 'active' ? 'text-emerald-700' : 'text-rose-600'}">
+                  ${u.status === 'active' ? '● Đang hoạt động' : '● Đã khóa'}
+                </span>
+                <div class="flex flex-wrap gap-2">
+                  ${!u.isMainAdmin ? `
+                    <button onclick="toggleAccountStatus('${u.id}')" class="px-3 py-1.5 rounded-lg ${u.status === 'active' ? 'bg-amber-50 hover:bg-amber-100 text-amber-800' : 'bg-emerald-50 hover:bg-emerald-100 text-emerald-800'} text-xs font-semibold">
+                      ${u.status === 'active' ? 'Khóa' : 'Mở khóa'}
+                    </button>
+                  ` : ''}
+                  <button onclick="openAccountModal('${u.id}')" class="px-3 py-1.5 rounded-lg bg-cream-100 hover:bg-cream-200 text-xs font-semibold text-espresso-900">Sửa / Phân quyền</button>
+                  ${!u.isMainAdmin ? `<button onclick="deleteAccount('${u.id}')" class="px-3 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-xs font-semibold text-rose-700">Xóa</button>` : ''}
+                </div>
+              </div>
+            </div>
+          `).join('')}
+        </div>
+      `;
+    }
+
+    function toggleAccountStatus(userId) {
+      const u = state.users.find(x => x.id === userId);
+      if (!u || u.isMainAdmin) return;
+      u.status = u.status === 'active' ? 'locked' : 'active';
+      saveState();
+      render();
+      toast(u.status === 'active' ? `Đã mở khóa tài khoản ${u.name}` : `Đã khóa tài khoản ${u.name}`);
     }
 
     function openAccountModal(userId = null) {
@@ -1953,9 +2086,9 @@
     function renderAdminTables() {
       const statusBadge = s => s === 'occupied' ? 'bg-amber-100 text-amber-800 border-amber-300' : s === 'reserved' ? 'bg-sky-100 text-sky-800 border-sky-300' : 'bg-emerald-100 text-emerald-800 border-emerald-300';
       const statusLabel = s => s === 'occupied' ? 'Đang phục vụ' : s === 'reserved' ? 'Đã đặt' : 'Trống';
-      const tableTotals = state.tables.map(t => (t.items || []).reduce((s, i) => s + Number(i.price || 0) * Number(i.qty || 0), 0));
+      const tableTotals = state.tables.map(t => getTableTotalAmount(t));
       const totalUnpaidAmount = tableTotals.reduce((s, v) => s + v, 0);
-      const activeTablesCount = state.tables.filter(t => (t.items && t.items.length > 0) || t.status === 'occupied').length;
+      const activeTablesCount = state.tables.filter(t => getTableTotalQty(t) > 0 || t.status === 'occupied').length;
 
       return `
         <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
@@ -1992,7 +2125,9 @@
         <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 md:gap-4">
           ${state.tables.map((t, idx) => {
             const tableTotal = tableTotals[idx] || 0;
-            const itemCount = (t.items || []).reduce((s, i) => s + Number(i.qty || 0), 0);
+            const allItems = getTableAllItems(t);
+            const itemCount = allItems.reduce((s, i) => s + Number(i.qty || 0), 0);
+            const billCount = normalizeTableBills(t).bills.length;
             return `
             <div class="bg-white rounded-2xl p-4 border border-cream-200 shadow-sm flex flex-col justify-between">
               <div>
@@ -2000,16 +2135,16 @@
                   <span class="font-bold text-base text-espresso-900">${escapeHtml(t.name)}</span>
                   <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold border ${statusBadge(t.status)}">${statusLabel(t.status)}</span>
                 </div>
-                <div class="text-xs text-stone-500 mt-1">${escapeHtml(t.area)}</div>
+                <div class="text-xs text-stone-500 mt-1">${escapeHtml(t.area)} ${billCount > 1 ? `• <b class="text-ambercafe-600">${billCount} bill</b>` : ''}</div>
                 <div class="mt-2.5 p-2 rounded-xl bg-amber-50/80 border border-amber-200 flex items-center justify-between">
                   <span class="text-[11px] font-semibold text-stone-600">Tổng bàn</span>
                   <span class="text-sm font-extrabold ${tableTotal > 0 ? 'text-ambercafe-600' : 'text-stone-400'}">${fmtMoney(tableTotal)}</span>
                 </div>
                 <div class="mt-2 min-h-[36px]">
-                  ${t.items.length ? `
+                  ${allItems.length ? `
                     <div class="text-[11px] font-semibold text-ambercafe-600 mb-1">${itemCount} món đang gọi:</div>
                     <div class="flex flex-wrap gap-1">
-                      ${t.items.map(i => `<span class="inline-flex items-center px-2 py-0.5 rounded-md bg-cream-100 text-espresso-900 text-[11px] font-medium border border-cream-200">${escapeHtml(i.name)} <b class="ml-1 text-ambercafe-600">x${i.qty}</b></span>`).join('')}
+                      ${allItems.map(i => `<span class="inline-flex items-center px-2 py-0.5 rounded-md bg-cream-100 text-espresso-900 text-[11px] font-medium border border-cream-200">${escapeHtml(i.name)} <b class="ml-1 text-ambercafe-600">x${i.qty}</b></span>`).join('')}
                     </div>
                   ` : `<div class="text-xs text-stone-400">Chưa có món</div>`}
                 </div>
@@ -2520,6 +2655,8 @@
 
         ${renderTopSellingChart()}
 
+        ${renderAdminVoidLogsPanel()}
+
         <div class="bg-white rounded-2xl border border-cream-200 overflow-x-auto shadow-sm mb-6">
           <table class="w-full text-sm text-left min-w-[700px]">
             <thead class="bg-cream-100 text-xs uppercase text-stone-600">
@@ -2882,7 +3019,28 @@
       const att = getTodayAttendance(user.id);
       const isWorking = isUserWorking(user.id);
       const lockCheckIn = isWorking || !pendingPhotoDataUrl;
-      const canCheckOut = isWorking;
+      const activeShift = state.shifts.find(s => s.userId === user.id && s.status === 'working');
+      const hasSubmittedReport = !!(activeShift && activeShift.reportSubmitted);
+      const canCheckOut = isWorking && !!pendingPhotoDataUrl && hasSubmittedReport;
+
+      // Tính tổng số giờ làm & lương dự kiến của riêng Pha chế đang đăng nhập
+      const myShifts = state.shifts.filter(s => s.userId === user.id);
+      const totalMinutes = myShifts.reduce((sum, s) => sum + calcShiftMinutes(s), 0);
+      const completedShifts = myShifts.filter(s => s.actualCheckIn && s.actualCheckOut).length;
+      const hourlyRate = Number(user.hourlyRate || 0);
+      const estimatedSalary = Math.round((totalMinutes / 60) * hourlyRate);
+
+      // Gộp lịch sử chụp ảnh & điểm danh vào ca / kết ca vào chung 1 ô (mới nhất lên đầu)
+      const combinedLogs = [];
+      state.photoLogs.filter(p => p.userId === user.id).forEach(p => {
+        combinedLogs.push({
+          type: p.type,
+          timestamp: p.timestamp,
+          note: p.note || 'Không có ghi chú',
+          photoUrl: p.photoUrl || null,
+          source: 'photo'
+        });
+      });
 
       return `
         <div class="grid md:grid-cols-2 gap-4">
@@ -2916,7 +3074,10 @@
 
               <div>
                 <label class="block text-xs font-semibold text-stone-600 mb-1">Ghi chú thời gian thực</label>
-                <textarea id="barista-note" rows="3" class="w-full px-3 py-2 rounded-xl border border-cream-200 text-sm" placeholder="VD: Đã vệ sinh máy pha, tồn 2 hộp sữa tươi..."></textarea>
+                <p class="text-[11px] text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-2.5 py-1.5 mb-1.5">
+                  Chụp nguyên vật liệu còn thiếu , Đủ thì chụp quầy pha chế
+                </p>
+                <textarea id="barista-note" rows="3" class="w-full px-3 py-2 rounded-xl border border-cream-200 text-sm" placeholder="VD: Chụp nguyên vật liệu còn thiếu (hết sữa đặc)... hoặc Đủ nguyên liệu — ảnh quầy pha chế."></textarea>
               </div>
 
               <div class="grid grid-cols-2 gap-3 pt-1">
@@ -2929,6 +3090,13 @@
                   <span>Kết thúc ca</span>
                 </button>
               </div>
+              ${isWorking && (!pendingPhotoDataUrl || !hasSubmittedReport) ? `
+                <div class="text-[11px] bg-amber-50 text-amber-800 border border-amber-200 rounded-xl p-2.5 space-y-1">
+                  <div class="font-bold">Điều kiện để mở nút Kết thúc ca:</div>
+                  <div class="${hasSubmittedReport ? 'text-emerald-700 font-semibold' : ''}">${hasSubmittedReport ? '✓' : '○'} Đã chốt ca & gửi lên Admin (mục Doanh thu & Đếm tiền)</div>
+                  <div class="${pendingPhotoDataUrl ? 'text-emerald-700 font-semibold' : ''}">${pendingPhotoDataUrl ? '✓' : '○'} Đã chụp ảnh quầy trước khi kết ca</div>
+                </div>
+              ` : ''}
               ${(att.hasCheckedIn || att.hasCheckedOut) ? `
                 <div class="text-[11px] text-center text-stone-500 pt-1">
                   Lần gần nhất hôm nay: ${att.checkInTime ? `Vào ${att.checkInTime}` : ''} ${att.checkOutTime ? `• Ra ${att.checkOutTime}` : ''}
@@ -2938,20 +3106,37 @@
           </div>
 
           <div class="bg-white rounded-2xl p-5 border border-cream-200 shadow-sm">
-            <h3 class="font-bold text-lg text-espresso-900 mb-3">Lịch sử chụp ảnh & điểm danh</h3>
-            <div class="space-y-3 max-h-[460px] overflow-y-auto pr-1">
-              ${state.photoLogs.length === 0 ? `<div class="text-xs text-stone-400 text-center py-8">Chưa có ảnh chụp thực tế nào</div>` : state.photoLogs.slice().reverse().map(p => `
+            <div class="flex items-center justify-between mb-3">
+              <h3 class="font-bold text-lg text-espresso-900">Lịch sử chụp ảnh & điểm danh (Vào / Kết ca)</h3>
+              <span class="px-2.5 py-1 rounded-full bg-cream-100 text-stone-600 text-[11px] font-bold">${combinedLogs.length} lượt</span>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2.5 mb-3">
+              <div class="p-3 rounded-xl bg-cream-50 border border-cream-200">
+                <div class="text-[11px] font-semibold text-stone-500">Tổng số giờ làm</div>
+                <div class="text-base font-extrabold text-espresso-900 mt-0.5">${fmtDuration(totalMinutes)}</div>
+                <div class="text-[10px] text-stone-500 mt-0.5">${completedShifts} ca đã hoàn tất</div>
+              </div>
+              <div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200">
+                <div class="text-[11px] font-semibold text-emerald-700">Lương dự kiến</div>
+                <div class="text-base font-extrabold text-emerald-700 mt-0.5">${fmtMoney(estimatedSalary)}</div>
+                <div class="text-[10px] text-emerald-700/80 mt-0.5">${fmtMoney(hourlyRate)}/1h</div>
+              </div>
+            </div>
+
+            <div class="space-y-3 max-h-[380px] overflow-y-auto pr-1">
+              ${combinedLogs.length === 0 ? `<div class="text-xs text-stone-400 text-center py-8">Chưa có lịch sử vào ca / kết ca & ảnh chụp nào</div>` : combinedLogs.slice().reverse().map(p => `
                 <div class="p-3 rounded-xl bg-cream-50 border border-cream-200 flex gap-3">
                   ${p.photoUrl
                     ? `<img src="${p.photoUrl}" class="w-16 h-16 rounded-lg object-cover shrink-0 border" />`
                     : `<div class="w-16 h-16 rounded-lg bg-espresso-900/10 flex items-center justify-center shrink-0 text-espresso-800"><i data-lucide="image" class="w-6 h-6"></i></div>`
                   }
-                  <div class="min-w-0">
-                    <div class="flex items-center gap-2">
+                  <div class="min-w-0 flex-1">
+                    <div class="flex flex-wrap items-center gap-2">
                       <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${p.type === 'Vào ca' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">${escapeHtml(p.type)}</span>
                       <span class="text-[11px] text-stone-500">${escapeHtml(p.timestamp)}</span>
                     </div>
-                    <p class="text-xs text-espresso-900 mt-1">${escapeHtml(p.note || 'Không có ghi chú')}</p>
+                    <p class="text-xs text-espresso-900 mt-1">${escapeHtml(p.note)}</p>
                   </div>
                 </div>
               `).join('')}
@@ -2966,9 +3151,30 @@
       if (!file) return;
       const reader = new FileReader();
       reader.onload = ev => {
-        pendingPhotoDataUrl = ev.target.result;
-        render();
-        toast('Đã đính kèm ảnh chụp quầy');
+        const img = new Image();
+        img.onload = () => {
+          const maxDim = 800;
+          let { width, height } = img;
+          if (width > maxDim || height > maxDim) {
+            const ratio = Math.min(maxDim / width, maxDim / height);
+            width = Math.round(width * ratio);
+            height = Math.round(height * ratio);
+          }
+          const canvas = document.createElement('canvas');
+          canvas.width = width;
+          canvas.height = height;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, width, height);
+          pendingPhotoDataUrl = canvas.toDataURL('image/jpeg', 0.6);
+          render();
+          toast('Đã đính kèm & nén ảnh chụp quầy');
+        };
+        img.onerror = () => {
+          pendingPhotoDataUrl = ev.target.result;
+          render();
+          toast('Đã đính kèm ảnh chụp quầy');
+        };
+        img.src = ev.target.result;
       };
       reader.readAsDataURL(file);
     }
@@ -2981,17 +3187,28 @@
         id: uid('pl'), userId: user.id, userName: user.name, type, timestamp: ts,
         note: note || `Đã ${type.toLowerCase()}`, photoUrl: pendingPhotoDataUrl
       });
+      if (state.photoLogs.length > 15) {
+        state.photoLogs = state.photoLogs.slice(-15);
+      }
       if (type === 'Vào ca') {
         state.shifts.unshift({
           id: uid('s'), date: localDateStr(),
           name: 'Ca thực tế (Pha chế)', userId: user.id, userName: user.name, role: user.role,
           plannedStart: nowTimeStr(), plannedEnd: '--:--', actualCheckIn: isoLocalNow(), actualCheckOut: '',
-          editReason: '', status: 'working', lockedByCheckout: false
+          editReason: '', status: 'working', lockedByCheckout: false, reportSubmitted: false
         });
       } else {
+        const activeShift = state.shifts.find(x => x.userId === user.id && x.status === 'working');
+        if (!pendingPhotoDataUrl) {
+          toast('Vui lòng chụp ảnh quầy trước khi kết thúc ca!', 'warn');
+          return;
+        }
+        if (!activeShift || !activeShift.reportSubmitted) {
+          toast('Vui lòng chốt ca & gửi lên Admin ở mục Doanh thu & Đếm tiền trước khi kết thúc ca!', 'warn');
+          return;
+        }
         const today = localDateStr();
-        const s = state.shifts.find(x => x.userId === user.id && x.status === 'working')
-          || state.shifts.find(x => x.userId === user.id && x.date === today);
+        const s = activeShift || state.shifts.find(x => x.userId === user.id && x.date === today);
         const checkOutNow = isoLocalNow();
         if (s) {
           s.actualCheckOut = checkOutNow;
@@ -3007,13 +3224,57 @@
       toast(type === 'Kết thúc ca' ? `Đã kết thúc ca lúc ${nowTimeStr()} (đã reset đếm tiền & ghi chú)` : `Đã ghi nhận ${type} lúc ${nowTimeStr()}`);
     }
 
+    function setRecipeSearch(val) {
+      recipeSearchQuery = val;
+      const input = document.getElementById('recipe-search-input');
+      const pos = input ? input.selectionStart : val.length;
+      render();
+      const newInput = document.getElementById('recipe-search-input');
+      if (newInput) {
+        newInput.focus();
+        try { newInput.setSelectionRange(pos, pos); } catch (e) {}
+      }
+    }
+
     function renderBaristaRecipes() {
-      const recipes = state.menu.filter(m => m.sentToBarista);
+      const allRecipes = state.menu.filter(m => m.sentToBarista);
+      const q = normalizeVi(recipeSearchQuery.trim());
+      const recipes = q
+        ? allRecipes.filter(m =>
+            normalizeVi(m.name).includes(q) ||
+            normalizeVi(m.category).includes(q) ||
+            (m.recipe?.ingredients || []).some(i => normalizeVi(i.name).includes(q))
+          )
+        : allRecipes;
+
       return `
         <div class="mb-4">
           <h3 class="font-bold text-lg text-espresso-900">Công thức pha chế từ Admin (${recipes.length})</h3>
           <p class="text-xs text-stone-500">Định lượng chuẩn đã được Admin phê duyệt và gửi xuống quầy.</p>
         </div>
+
+        <div class="relative mb-4">
+          <i data-lucide="search" class="w-4 h-4 text-stone-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+          <input
+            id="recipe-search-input"
+            type="text"
+            value="${escapeHtml(recipeSearchQuery)}"
+            oninput="setRecipeSearch(this.value)"
+            placeholder="Tìm kiếm công thức theo tên món, danh mục hoặc nguyên liệu..."
+            class="w-full pl-10 pr-20 py-2.5 rounded-xl border border-cream-200 bg-white focus:outline-none focus:ring-2 focus:ring-ambercafe-500/40 text-sm"
+          />
+          ${recipeSearchQuery ? `
+            <button type="button" onclick="setRecipeSearch('')" class="absolute right-2.5 top-1/2 -translate-y-1/2 px-2 py-1 rounded-lg bg-cream-100 hover:bg-cream-200 text-stone-700 text-xs font-semibold flex items-center gap-1" title="Xóa tìm kiếm">
+              <i data-lucide="x" class="w-3.5 h-3.5"></i><span>Xóa</span>
+            </button>
+          ` : ''}
+        </div>
+
+        ${recipes.length === 0 ? `
+          <div class="text-center py-8 text-xs text-stone-400 bg-cream-50 rounded-xl border border-dashed border-cream-200">
+            ${recipeSearchQuery ? `Không tìm thấy công thức phù hợp với "${escapeHtml(recipeSearchQuery)}"` : 'Chưa có công thức nào được Admin gửi xuống.'}
+          </div>
+        ` : `
         <div class="grid md:grid-cols-2 gap-4">
           ${recipes.map(m => `
             <div class="bg-white rounded-2xl p-5 border border-cream-200 shadow-sm">
@@ -3040,6 +3301,7 @@
             </div>
           `).join('')}
         </div>
+        `}
       `;
     }
 
@@ -3139,10 +3401,32 @@
             </div>
 
             <div class="mt-4">
-              <button onclick="openSubmitShiftReportModal()" class="w-full py-3 rounded-xl bg-espresso-900 hover:bg-espresso-800 text-white font-bold text-sm shadow flex items-center justify-center gap-2 transition">
-                <i data-lucide="send" class="w-4 h-4"></i>
-                <span>Chốt ca & Gửi lên Admin</span>
-              </button>
+              ${(() => {
+                const activeShift = state.shifts.find(s => s.userId === user.id && s.status === 'working');
+                const alreadySubmitted = !!(activeShift && activeShift.reportSubmitted);
+                if (alreadySubmitted) {
+                  return `
+                    <div class="p-3 rounded-xl bg-emerald-50 border border-emerald-300 text-emerald-800 text-xs font-semibold flex items-center gap-2 mb-2">
+                      <i data-lucide="shield-alert" class="w-4 h-4 shrink-0 text-emerald-700"></i>
+                      <span>Ca này đã được chốt & gửi lên Admin (chỉ được gửi 1 lần). Không bấm gửi lại nhiều lần!</span>
+                    </div>
+                    <button type="button" disabled class="w-full py-3 rounded-xl bg-stone-200 text-stone-500 font-bold text-sm flex items-center justify-center gap-2 cursor-not-allowed">
+                      <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+                      <span>Đã chốt ca & Gửi Admin (chỉ 1 lần)</span>
+                    </button>
+                  `;
+                }
+                return `
+                  <div class="p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs font-medium flex items-center gap-2 mb-2">
+                    <i data-lucide="alert-triangle" class="w-4 h-4 shrink-0 text-amber-600"></i>
+                    <span>Lưu ý: Nút chốt ca & gửi Admin chỉ được gửi <b>1 lần</b> cho mỗi ca. Vui lòng kiểm tra kỹ trước khi bấm!</span>
+                  </div>
+                  <button onclick="openSubmitShiftReportModal()" class="w-full py-3 rounded-xl bg-espresso-900 hover:bg-espresso-800 text-white font-bold text-sm shadow flex items-center justify-center gap-2 transition">
+                    <i data-lucide="send" class="w-4 h-4"></i>
+                    <span>Chốt ca & Gửi lên Admin</span>
+                  </button>
+                `;
+              })()}
             </div>
           </div>
         </div>
@@ -3150,6 +3434,14 @@
     }
 
     function openSubmitShiftReportModal() {
+      const user = getCurrentUser();
+      const activeShift = state.shifts.find(s => s.userId === user.id && s.status === 'working');
+      if (activeShift && activeShift.reportSubmitted) {
+        toast('Ca này đã được chốt & gửi Admin rồi — không thể gửi lại nhiều lần!', 'warn');
+        render();
+        return;
+      }
+
       const cashCountTotal = DENOMINATIONS.reduce((s, d) => s + d * Number(state.cashCounts[d] || 0), 0);
       const waiterShiftTxs = state.transactions.filter(t => {
         if (t.createdByRole === 'waiter') return true;
@@ -3193,8 +3485,16 @@
 
     function submitShiftReport(e) {
       e.preventDefault();
-      const fd = new FormData(e.target);
       const user = getCurrentUser();
+      const activeShift = state.shifts.find(s => s.userId === user.id && s.status === 'working');
+      if (activeShift && activeShift.reportSubmitted) {
+        closeModal();
+        render();
+        toast('Ca này đã gửi lên Admin rồi — không bấm gửi nhiều lần!', 'warn');
+        return;
+      }
+
+      const fd = new FormData(e.target);
       const cashCountTotal = DENOMINATIONS.reduce((s, d) => s + d * Number(state.cashCounts[d] || 0), 0);
       const waiterShiftTxs = state.transactions.filter(t => {
         if (t.createdByRole === 'waiter') return true;
@@ -3223,10 +3523,14 @@
         note: noteText
       });
 
+      if (activeShift) {
+        activeShift.reportSubmitted = true;
+      }
+
       saveState();
       closeModal();
       render();
-      toast('Đã chốt ca & gửi báo cáo doanh thu lên Admin!');
+      toast('Đã chốt ca & gửi lên Admin! Bạn có thể chụp ảnh và Kết thúc ca.');
     }
 
     function updateDenom(d, val) {
@@ -3275,7 +3579,9 @@
 
     function renderWaiterPOS(user) {
       const selected = state.tables.find(t => t.id === state.selectedTableId);
-      const total = selected ? selected.items.reduce((s, i) => s + i.price * i.qty, 0) : 0;
+      const activeBill = selected ? getActiveBill(selected) : null;
+      const billTotal = activeBill ? activeBill.items.reduce((s, i) => s + i.price * i.qty, 0) : 0;
+      const tableTotal = selected ? getTableTotalAmount(selected) : 0;
 
       const tq = normalizeVi(tableSearchQuery.trim());
       const filteredTables = tq
@@ -3287,10 +3593,22 @@
         ? state.menu.filter(m => normalizeVi(m.name).includes(q) || normalizeVi(m.category).includes(q))
         : state.menu;
 
+      const voidCount = (state.voidLogs || []).length;
+      const billVoidCount = (state.billVoidLogs || []).length;
+      const waiterBillVoidUsed = getWaiterBillVoidCountToday(user);
+      const waiterBillVoidRemaining = Math.max(0, WAITER_BILL_VOID_LIMIT - waiterBillVoidUsed);
+      const canDeleteBill = !(user.role === 'waiter' && waiterBillVoidRemaining <= 0);
+
       return `
         <div class="grid lg:grid-cols-12 gap-4">
           <div class="lg:col-span-5">
-            <h3 class="font-bold text-espresso-900 mb-3">Chọn số bàn</h3>
+            <div class="flex items-center justify-between gap-2 mb-3">
+              <h3 class="font-bold text-espresso-900">Chọn số bàn</h3>
+              <button onclick="openVoidHistoryModal('all')" class="px-2.5 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-700 text-xs font-bold flex items-center gap-1.5">
+                <i data-lucide="history" class="w-3.5 h-3.5"></i>
+                <span>Nhật ký hủy (${voidCount + billVoidCount})</span>
+              </button>
+            </div>
             <div class="relative mb-3">
               <i data-lucide="search" class="w-4 h-4 text-stone-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
               <input
@@ -3316,14 +3634,19 @@
               <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-2 gap-2.5">
                 ${filteredTables.map(t => {
                   const isSel = t.id === state.selectedTableId;
-                  const qty = t.items.reduce((s, i) => s + i.qty, 0);
+                  const qty = getTableTotalQty(t);
+                  const tTotal = getTableTotalAmount(t);
+                  const bCount = normalizeTableBills(t).bills.length;
                   return `
                     <button onclick="selectTable('${t.id}')" class="p-3.5 rounded-2xl border text-left transition shadow-sm ${isSel ? 'bg-espresso-900 text-white border-espresso-900' : t.status === 'occupied' ? 'bg-amber-50 border-amber-300 text-espresso-900' : 'bg-white border-cream-200 hover:bg-cream-50'}">
-                      <div class="flex items-center justify-between">
-                        <span class="font-bold text-sm">${escapeHtml(t.name)}</span>
-                        <span class="w-2.5 h-2.5 rounded-full ${t.status === 'occupied' ? 'bg-amber-500' : t.status === 'reserved' ? 'bg-sky-500' : 'bg-emerald-500'}"></span>
+                      <div class="flex items-center justify-between gap-1">
+                        <span class="font-bold text-sm truncate">${escapeHtml(t.name)}</span>
+                        <span class="w-2.5 h-2.5 rounded-full shrink-0 ${t.status === 'occupied' ? 'bg-amber-500' : t.status === 'reserved' ? 'bg-sky-500' : 'bg-emerald-500'}"></span>
                       </div>
-                      <div class="text-xs mt-1 ${isSel ? 'text-cream-200' : 'text-stone-500'}">${qty ? `${qty} món` : escapeHtml(t.area)}</div>
+                      <div class="flex items-center justify-between text-xs mt-1.5 gap-1">
+                        <span class="${isSel ? 'text-cream-200' : 'text-stone-500'} truncate">${qty ? `${qty} món${bCount > 1 ? ` • ${bCount} bill` : ''}` : escapeHtml(t.area)}</span>
+                        <span class="font-extrabold shrink-0 ${isSel ? 'text-amber-300' : tTotal > 0 ? 'text-ambercafe-600' : 'text-stone-400'}">${fmtMoney(tTotal)}</span>
+                      </div>
                     </button>
                   `;
                 }).join('')}
@@ -3338,12 +3661,41 @@
                 <p class="text-sm font-medium">Chạm vào một bàn bên trái để bắt đầu gọi món</p>
               </div>
             ` : `
-              <div class="flex items-center justify-between mb-3 pb-3 border-b border-cream-200">
+              <div class="flex flex-wrap items-start justify-between gap-2 mb-3 pb-3 border-b border-cream-200">
                 <div>
                   <h3 class="font-bold text-lg text-espresso-900">${escapeHtml(selected.name)}</h3>
-                  <p class="text-xs text-stone-500">${escapeHtml(selected.area)} • ${selected.items.reduce((s, i) => s + i.qty, 0)} món</p>
+                  <p class="text-xs text-stone-500">${escapeHtml(selected.area)} • ${activeBill.name} (${activeBill.items.reduce((s, i) => s + i.qty, 0)} món) • Tổng bàn: <b>${fmtMoney(tableTotal)}</b></p>
                 </div>
-                <span class="text-lg font-extrabold text-ambercafe-600">${fmtMoney(total)}</span>
+                <div class="text-right">
+                  <div class="text-[11px] text-stone-500">Bill đang chọn</div>
+                  <span class="text-lg font-extrabold text-ambercafe-600">${fmtMoney(billTotal)}</span>
+                </div>
+              </div>
+
+              <!-- Thanh Bill Tabs & Thao tác Tách Bill / Chuyển Bàn / Xóa Bill -->
+              <div class="flex flex-wrap items-center justify-between gap-2 mb-3 p-2.5 rounded-xl bg-cream-50 border border-cream-200">
+                <div class="flex flex-wrap items-center gap-1.5">
+                  ${selected.bills.map(b => {
+                    const isAct = b.id === activeBill.id;
+                    const bSum = b.items.reduce((s, i) => s + i.price * i.qty, 0);
+                    return `
+                      <button onclick="switchBill('${selected.id}', '${b.id}')" class="px-3 py-1.5 rounded-lg text-xs font-bold border transition ${isAct ? 'bg-espresso-900 text-white border-espresso-900' : 'bg-white text-espresso-900 border-cream-200 hover:bg-amber-50'}">
+                        ${escapeHtml(b.name)} (${fmtMoney(bSum)})
+                      </button>
+                    `;
+                  }).join('')}
+                </div>
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <button onclick="openSplitBillModal('${selected.id}')" class="px-2.5 py-1.5 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-900 text-xs font-bold flex items-center gap-1">
+                    <i data-lucide="scissors" class="w-3.5 h-3.5"></i> Tách Bill
+                  </button>
+                  <button onclick="openMoveBillModal('${selected.id}')" class="px-2.5 py-1.5 rounded-lg bg-sky-100 hover:bg-sky-200 text-sky-900 text-xs font-bold flex items-center gap-1">
+                    <i data-lucide="arrow-right-left" class="w-3.5 h-3.5"></i> Chuyển bàn
+                  </button>
+                  <button onclick="openDeleteBillModal('${selected.id}', '${activeBill.id}')" ${!canDeleteBill ? 'disabled' : ''} title="${!canDeleteBill ? `Phục vụ đã đạt giới hạn ${WAITER_BILL_VOID_LIMIT} lần xóa Bill/ngày` : 'Xóa Bill (có lý do)'}" class="px-2.5 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1 ${canDeleteBill ? 'bg-rose-100 hover:bg-rose-200 text-rose-800' : 'bg-stone-200 text-stone-400 cursor-not-allowed'}">
+                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i> Xóa Bill${user.role === 'waiter' ? ` (${waiterBillVoidRemaining}/${WAITER_BILL_VOID_LIMIT})` : ''}
+                  </button>
+                </div>
               </div>
 
               <div class="relative mb-3">
@@ -3379,23 +3731,33 @@
               `}
 
               <div class="space-y-2 max-h-60 overflow-y-auto mb-4">
-                ${selected.items.length === 0 ? `<div class="text-xs text-stone-400 text-center py-4">Chưa có món nào trong bàn</div>` : selected.items.map((item, idx) => `
+                ${activeBill.items.length === 0 ? `<div class="text-xs text-stone-400 text-center py-4">Chưa có món nào trong ${escapeHtml(activeBill.name)}</div>` : activeBill.items.map((item, idx) => `
                   <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-cream-50 border border-cream-200">
                     <div class="min-w-0 flex-1">
-                      <div class="font-semibold text-sm">${escapeHtml(item.name)}</div>
+                      <div class="font-semibold text-sm truncate">${escapeHtml(item.name)}</div>
                       <div class="text-xs text-stone-500">${fmtMoney(item.price)}</div>
                     </div>
                     <div class="flex items-center gap-1.5">
-                      <button onclick="changeItemQty('${selected.id}', ${idx}, -1)" class="w-7 h-7 rounded-lg bg-white border border-cream-200 font-bold">-</button>
                       <span class="w-6 text-center font-bold text-sm">${item.qty}</span>
                       <button onclick="changeItemQty('${selected.id}', ${idx}, 1)" class="w-7 h-7 rounded-lg bg-white border border-cream-200 font-bold">+</button>
                     </div>
                     <div class="text-sm font-bold w-20 text-right">${fmtMoney(item.price * item.qty)}</div>
+                    ${(() => {
+                      const usedItemVoid = getWaiterItemVoidCountToday(user);
+                      const remItemVoid = Math.max(0, WAITER_ITEM_VOID_LIMIT - usedItemVoid);
+                      const canVoidItem = !(user.role === 'waiter' && remItemVoid <= 0);
+                      return `
+                        <button onclick="openVoidItemModal('${selected.id}', ${idx})" ${!canVoidItem ? 'disabled' : ''} class="px-2 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1 border ${canVoidItem ? 'bg-rose-50 hover:bg-rose-100 text-rose-700 border-rose-200' : 'bg-stone-200 text-stone-400 border-stone-300 cursor-not-allowed'}" title="${!canVoidItem ? `Phục vụ đã đạt giới hạn ${WAITER_ITEM_VOID_LIMIT} lần xóa món/ngày` : 'Xóa món (có lý do)'}">
+                          <i data-lucide="trash-2" class="w-4 h-4"></i>
+                          ${user.role === 'waiter' ? `<span>${remItemVoid}/${WAITER_ITEM_VOID_LIMIT}</span>` : ''}
+                        </button>
+                      `;
+                    })()}
                   </div>
                 `).join('')}
               </div>
 
-              ${selected.items.length > 0 ? `
+              ${activeBill.items.length > 0 ? `
                 <div class="grid grid-cols-2 gap-2.5 pt-2 border-t border-cream-200">
                   <button onclick="payTable('${selected.id}', 'cash')" class="py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm shadow">Thanh toán Tiền mặt</button>
                   <button onclick="payTable('${selected.id}', 'transfer')" class="py-3 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-bold text-sm shadow">Chuyển khoản</button>
@@ -3407,35 +3769,669 @@
       `;
     }
 
-    function selectTable(id) { state.selectedTableId = id; saveState(); render(); }
+    function selectTable(id) {
+      const t = state.tables.find(x => x.id === id);
+      if (t) normalizeTableBills(t);
+      state.selectedTableId = id;
+      saveState();
+      render();
+    }
+
+    function switchBill(tableId, billId) {
+      const t = state.tables.find(x => x.id === tableId);
+      if (!t) return;
+      normalizeTableBills(t);
+      if (t.bills.some(b => b.id === billId)) {
+        t.activeBillId = billId;
+        t.items = getActiveBill(t).items;
+        saveState();
+        render();
+      }
+    }
+
     function addItemToTable(tableId, menuId) {
       const t = state.tables.find(x => x.id === tableId);
       const m = state.menu.find(x => x.id === menuId);
       if (!t || !m) return;
-      const existing = t.items.find(i => i.menuId === m.id);
+      const bill = getActiveBill(t);
+      const existing = bill.items.find(i => i.menuId === m.id);
       if (existing) existing.qty += 1;
-      else t.items.push({ menuId: m.id, name: m.name, price: m.price, qty: 1, note: '' });
+      else bill.items.push({ menuId: m.id, name: m.name, price: m.price, qty: 1, note: '' });
+      t.items = bill.items;
       t.status = 'occupied';
       saveState(); render();
     }
-    function changeItemQty(tableId, idx, delta) {
+    // 3. XÓA MÓN (BẮT BUỘC LÝ DO & SỐ LƯỢNG HỦY, GIỚI HẠN 3 LẦN/NGÀY CHO PHỤC VỤ)
+    function getWaiterBillVoidCountToday(user) {
+      if (!user || user.role !== 'waiter') return 0;
+      const today = localDateStr();
+      return (state.billVoidLogs || []).filter(l =>
+        l.action === 'Xóa Bill' &&
+        (l.date || today) === today &&
+        (l.createdById === user.id || l.createdBy === user.name)
+      ).length;
+    }
+
+    function getWaiterItemVoidCountToday(user) {
+      if (!user || user.role !== 'waiter') return 0;
+      const today = localDateStr();
+      return (state.voidLogs || []).filter(l =>
+        (l.date || today) === today &&
+        (l.createdById === user.id || l.createdBy === user.name)
+      ).length;
+    }
+
+    function openVoidItemModal(tableId, itemIdx, presetQty = null) {
+      const user = getCurrentUser();
+      if (user.role === 'waiter' && getWaiterItemVoidCountToday(user) >= WAITER_ITEM_VOID_LIMIT) {
+        toast(`Phục vụ chỉ được xóa/hủy món tối đa ${WAITER_ITEM_VOID_LIMIT} lần/ngày!`, 'warn');
+        render();
+        return;
+      }
       const t = state.tables.find(x => x.id === tableId);
-      if (!t || !t.items[idx]) return;
-      t.items[idx].qty += delta;
-      if (t.items[idx].qty <= 0) t.items.splice(idx, 1);
-      if (t.items.length === 0) t.status = 'available';
-      saveState(); render();
+      if (!t) return;
+      const bill = getActiveBill(t);
+      const item = bill.items[itemIdx];
+      if (!item) return;
+      const defaultQty = presetQty ? Math.min(item.qty, presetQty) : item.qty;
+      const remainingText = user.role === 'waiter'
+        ? ` • Còn lại: <b>${WAITER_ITEM_VOID_LIMIT - getWaiterItemVoidCountToday(user)}/${WAITER_ITEM_VOID_LIMIT}</b> lượt hôm nay`
+        : '';
+
+      openModal(`
+        <form onsubmit="confirmVoidItem(event, '${tableId}', ${itemIdx})" class="p-5 space-y-4">
+          <div class="flex items-center justify-between">
+            <div>
+              <h3 class="font-bold text-lg text-rose-700">Xóa / Hủy món</h3>
+              <p class="text-xs text-stone-500">${escapeHtml(t.name)} • ${escapeHtml(bill.name)} • <b>${escapeHtml(item.name)}</b>${remainingText}</p>
+            </div>
+            <button type="button" onclick="closeModal()" class="p-1.5 rounded-lg hover:bg-cream-100"><i data-lucide="x" class="w-5 h-5"></i></button>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-stone-600 mb-1">Tên bill mới</label>
+            <input name="newBillName" required value="Bill ${nextNum}" class="w-full px-3 py-2 rounded-xl border border-cream-200 text-sm" />
+          </div>
+          <div class="space-y-2 max-h-60 overflow-y-auto">
+            ${itemsWithQty.map((item, idx) => `
+              <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-cream-50 border border-cream-200">
+                <div class="min-w-0 flex-1">
+                  <div class="text-sm font-semibold text-espresso-900 truncate">${escapeHtml(item.name)}</div>
+                  <div class="text-xs text-stone-500">Đang có: <b>${item.qty}</b> • ${fmtMoney(item.price)}</div>
+                </div>
+                <div class="flex items-center gap-1.5">
+                  <span class="text-xs text-stone-500">Tách:</span>
+                  <input type="number" name="split_${idx}" min="0" max="${item.qty}" value="${idx === 0 ? 1 : 0}" class="w-16 text-center px-2 py-1.5 rounded-lg border border-cream-200 text-sm font-bold bg-white" />
+                </div>
+              </div>
+            `).join('')}
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-stone-600 mb-1">Lý do tách bill (tùy chọn / ghi chú)</label>
+            <input name="reason" placeholder="VD: Khách tách hóa đơn thanh toán riêng..." class="w-full px-3 py-2 rounded-xl border border-cream-200 text-sm" />
+          </div>
+          <div class="flex justify-end gap-2">
+            <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl border border-cream-200 text-sm font-semibold">Hủy</button>
+            <button type="submit" class="px-4 py-2 rounded-xl bg-espresso-900 text-white text-sm font-semibold">Xác nhận tách Bill</button>
+          </div>
+        </form>
+      `, 'max-w-lg');
+    }
+
+    function confirmSplitBill(e, tableId) {
+      e.preventDefault();
+      const t = state.tables.find(x => x.id === tableId);
+      if (!t) return;
+      const bill = getActiveBill(t);
+      const fd = new FormData(e.target);
+      const newBillName = (fd.get('newBillName') || '').trim() || `Bill ${t.bills.length + 1}`;
+      const reason = (fd.get('reason') || '').trim();
+      const movedItems = [];
+
+      bill.items.forEach((item, idx) => {
+        const moveQty = Math.max(0, Math.min(item.qty, Number(fd.get(`split_${idx}`) || 0)));
+        if (moveQty > 0) {
+          movedItems.push({ ...item, qty: moveQty });
+          item.qty -= moveQty;
+        }
+      });
+
+      if (movedItems.length === 0) {
+        toast('Vui lòng chọn số lượng ít nhất 1 món để tách!', 'warn');
+        return;
+      }
+
+      bill.items = bill.items.filter(i => i.qty > 0);
+      const newBillId = uid('bill');
+      t.bills.push({ id: newBillId, name: newBillName, items: movedItems });
+      t.activeBillId = newBillId;
+      t.items = movedItems;
+      syncTableStatus(t);
+
+      if (reason) {
+        const user = getCurrentUser();
+        state.billVoidLogs.unshift({
+          id: uid('bvl'),
+          action: 'Tách Bill',
+          date: localDateStr(),
+          time: nowTimeStr(),
+          tableName: t.name,
+          billName: `${bill.name} → ${newBillName}`,
+          amount: movedItems.reduce((s, i) => s + i.price * i.qty, 0),
+          reason,
+          createdBy: user.name
+        });
+      }
+
+      saveState(); closeModal(); render();
+      toast(`Đã tách ${movedItems.reduce((s, i) => s + i.qty, 0)} món sang ${newBillName}`);
+    }
+
+    // 2. CHUYỂN BÀN / GỘP BILL
+    function openMoveBillModal(tableId) {
+      const sourceTable = state.tables.find(x => x.id === tableId);
+      if (!sourceTable) return;
+      const activeBill = getActiveBill(sourceTable);
+      const targets = state.tables.filter(t => t.id !== tableId);
+      if (targets.length === 0) {
+        toast('Không có bàn khác để chuyển!', 'warn');
+        return;
+      }
+      openModal(`
+        <form onsubmit="confirmMoveBill(event, '${tableId}')" class="p-5 space-y-4">
+          <div class="flex items-center justify-between">
+            <div>
+              <h3 class="font-bold text-lg text-espresso-900">Chuyển bàn / Gộp Bill</h3>
+              <p class="text-xs text-stone-500">Từ <b>${escapeHtml(sourceTable.name)}</b> • <b>${escapeHtml(activeBill.name)}</b></p>
+            </div>
+            <button type="button" onclick="closeModal()" class="p-1.5 rounded-lg hover:bg-cream-100"><i data-lucide="x" class="w-5 h-5"></i></button>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-stone-600 mb-1">Chọn bàn đích</label>
+            <select name="targetTableId" class="w-full px-3 py-2.5 rounded-xl border border-cream-200 text-sm bg-white">
+              ${targets.map(t => {
+                const tSum = getTableTotalAmount(t);
+                return `<option value="${t.id}">${escapeHtml(t.name)} (${escapeHtml(t.area)}) - ${tSum > 0 ? `Đang có ${fmtMoney(tSum)} (Gộp)` : 'Trống'}</option>`;
+              }).join('')}
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-stone-600 mb-1">Lý do chuyển bàn (tùy chọn)</label>
+            <input name="reason" placeholder="VD: Khách xin đổi bàn mát hơn..." class="w-full px-3 py-2 rounded-xl border border-cream-200 text-sm" />
+          </div>
+          <div class="flex justify-end gap-2">
+            <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl border border-cream-200 text-sm font-semibold">Hủy</button>
+            <button type="submit" class="px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-sm font-semibold">Xác nhận chuyển bàn</button>
+          </div>
+        </form>
+      `, 'max-w-md');
+    }
+
+    function confirmMoveBill(e, sourceTableId) {
+      e.preventDefault();
+      const source = state.tables.find(x => x.id === sourceTableId);
+      if (!source) return;
+      const fd = new FormData(e.target);
+      const targetId = fd.get('targetTableId');
+      const target = state.tables.find(x => x.id === targetId);
+      if (!target) return;
+      const reason = (fd.get('reason') || '').trim();
+
+      const srcBill = getActiveBill(source);
+      const dstBill = getActiveBill(target);
+      const movedAmount = srcBill.items.reduce((s, i) => s + i.price * i.qty, 0);
+
+      srcBill.items.forEach(item => {
+        const existing = dstBill.items.find(i => i.menuId === item.menuId && (i.note || '') === (item.note || ''));
+        if (existing) existing.qty += item.qty;
+        else dstBill.items.push({ ...item });
+      });
+
+      if (source.bills.length > 1) {
+        source.bills = source.bills.filter(b => b.id !== srcBill.id);
+        source.activeBillId = source.bills[0].id;
+      } else {
+        srcBill.items = [];
+      }
+      source.items = getActiveBill(source).items;
+      target.items = dstBill.items;
+      syncTableStatus(source);
+      syncTableStatus(target);
+
+      if (reason) {
+        const user = getCurrentUser();
+        state.billVoidLogs.unshift({
+          id: uid('bvl'),
+          action: 'Chuyển bàn',
+          date: localDateStr(),
+          time: nowTimeStr(),
+          tableName: `${source.name} → ${target.name}`,
+          billName: srcBill.name,
+          amount: movedAmount,
+          reason,
+          createdBy: user.name
+        });
+      }
+
+      state.selectedTableId = target.id;
+      saveState(); closeModal(); render();
+      toast(`Đã chuyển ${srcBill.name} từ ${source.name} sang ${target.name}`);
+    }
+
+    // XÓA BILL (BẮT BUỘC LÝ DO)
+    function openDeleteBillModal(tableId, billId) {
+      const t = state.tables.find(x => x.id === tableId);
+      if (!t) return;
+      normalizeTableBills(t);
+      const bill = t.bills.find(b => b.id === billId) || getActiveBill(t);
+      const amount = bill.items.reduce((s, i) => s + i.price * i.qty, 0);
+      openModal(`
+        <form onsubmit="confirmDeleteBill(event, '${tableId}', '${bill.id}')" class="p-5 space-y-4">
+          <div class="flex items-center justify-between">
+            <div>
+              <h3 class="font-bold text-lg text-rose-700">Xóa Bill • ${escapeHtml(t.name)}</h3>
+              <p class="text-xs text-stone-500">${escapeHtml(bill.name)} • Giá trị: <b>${fmtMoney(amount)}</b></p>
+            </div>
+            <button type="button" onclick="closeModal()" class="p-1.5 rounded-lg hover:bg-cream-100"><i data-lucide="x" class="w-5 h-5"></i></button>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-stone-600 mb-1">Chọn lý do xóa bill</label>
+            <select name="reasonPreset" onchange="const inp=this.form.reasonCustom; if(this.value!=='other'){inp.value=this.value;}" class="w-full px-3 py-2 rounded-xl border border-cream-200 text-sm bg-white mb-2">
+              <option value="Khách đổi ý / rời quán">Khách đổi ý / rời quán</option>
+              <option value="Tạo nhầm bill / trùng bill">Tạo nhầm bill / trùng bill</option>
+              <option value="Khách chuyển sang thanh toán gộp">Khách chuyển sang thanh toán gộp</option>
+              <option value="other">Lý do khác (nhập tay bên dưới)</option>
+            </select>
+            <input name="reasonCustom" required value="Khách đổi ý / rời quán" placeholder="Nhập lý do xóa bill..." class="w-full px-3 py-2 rounded-xl border border-rose-200 text-sm" />
+          </div>
+          <div class="flex justify-end gap-2">
+            <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl border border-cream-200 text-sm font-semibold">Hủy</button>
+            <button type="submit" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-semibold">Xác nhận xóa Bill</button>
+          </div>
+        </form>
+      `, 'max-w-md');
+    }
+
+    function confirmDeleteBill(e, tableId, billId) {
+      e.preventDefault();
+      const user = getCurrentUser();
+      if (user.role === 'waiter' && getWaiterBillVoidCountToday(user) >= WAITER_BILL_VOID_LIMIT) {
+        closeModal();
+        render();
+        toast(`Phục vụ đã đạt giới hạn ${WAITER_BILL_VOID_LIMIT} lần xóa Bill/ngày!`, 'warn');
+        return;
+      }
+      const t = state.tables.find(x => x.id === tableId);
+      if (!t) return;
+      normalizeTableBills(t);
+      const bill = t.bills.find(b => b.id === billId) || getActiveBill(t);
+      const fd = new FormData(e.target);
+      const reason = (fd.get('reasonCustom') || '').trim();
+      if (!reason) {
+        toast('Vui lòng nhập lý do xóa bill!', 'warn');
+        return;
+      }
+      const amount = bill.items.reduce((s, i) => s + i.price * i.qty, 0);
+
+      state.billVoidLogs.unshift({
+        id: uid('bvl'),
+        action: 'Xóa Bill',
+        date: localDateStr(),
+        time: nowTimeStr(),
+        tableName: t.name,
+        billName: bill.name,
+        itemsSummary: bill.items.map(i => `${i.name} x${i.qty}`).join(', ') || 'Bill trống',
+        amount,
+        reason,
+        createdBy: user.name,
+        createdById: user.id
+      });
+
+      if (t.bills.length > 1) {
+        t.bills = t.bills.filter(b => b.id !== bill.id);
+        t.activeBillId = t.bills[0].id;
+      } else {
+        bill.items = [];
+      }
+      t.items = getActiveBill(t).items;
+      syncTableStatus(t);
+
+      saveState(); closeModal(); render();
+      toast(`Đã xóa ${bill.name} của ${t.name}`);
+    }
+
+    // 1. TÁCH BILL (NHIỀU BILL / TÁCH MÓN)
+    let splitBillSelections = {};
+
+    function openSplitBillModal(tableId) {
+      const t = state.tables.find(x => x.id === tableId);
+      if (!t) return;
+      normalizeTableBills(t);
+      const bill = getActiveBill(t);
+      if (!bill || !Array.isArray(bill.items) || bill.items.length === 0) {
+        toast('Bill hiện tại chưa có món để tách!', 'warn');
+        return;
+      }
+      splitBillSelections = {};
+      bill.items.forEach((_, idx) => { splitBillSelections[idx] = 0; });
+      renderSplitBillModalContent(t, bill);
+    }
+
+    function renderSplitBillModalContent(t, bill) {
+      const totalQtyInBill = bill.items.reduce((s, i) => s + Number(i.qty || 0), 0);
+      let splitQty = 0;
+      let splitTotal = 0;
+      bill.items.forEach((item, idx) => {
+        const q = splitBillSelections[idx] || 0;
+        splitQty += q;
+        splitTotal += q * Number(item.price || 0);
+      });
+      const canConfirm = splitQty > 0 && splitQty < totalQtyInBill;
+      const nextNum = (t.bills?.length || 1) + 1;
+
+      openModal(`
+        <form onsubmit="confirmSplitBill(event, '${t.id}')" class="p-5 space-y-4">
+          <div class="flex items-center justify-between">
+            <div>
+              <h3 class="font-bold text-lg text-espresso-900">Tách Bill • ${escapeHtml(t.name)}</h3>
+              <p class="text-xs text-stone-500">Đang tách từ <b>${escapeHtml(bill.name)}</b> sang bill mới</p>
+            </div>
+            <button type="button" onclick="closeModal()" class="p-1.5 rounded-lg hover:bg-cream-100"><i data-lucide="x" class="w-5 h-5"></i></button>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-stone-600 mb-1">Tên bill mới</label>
+            <input name="newBillName" required value="Bill ${nextNum}" class="w-full px-3 py-2 rounded-xl border border-cream-200 text-sm" />
+          </div>
+
+          <div class="space-y-2 max-h-60 overflow-y-auto">
+            ${bill.items.map((item, idx) => {
+              const q = splitBillSelections[idx] || 0;
+              return `
+                <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl border ${q > 0 ? 'border-amber-400 bg-amber-50' : 'border-cream-200 bg-cream-50'}">
+                  <div class="min-w-0 flex-1">
+                    <div class="text-sm font-semibold text-espresso-900 truncate">${escapeHtml(item.name)}</div>
+                    <div class="text-xs text-stone-500">Đang có: <b>${item.qty}</b> • ${fmtMoney(item.price)}</div>
+                  </div>
+                  <div class="flex items-center gap-1.5 shrink-0">
+                    <button type="button" onclick="adjustSplitBillQty('${t.id}', ${idx}, -1)" ${q <= 0 ? 'disabled' : ''} class="w-8 h-8 rounded-lg bg-white border border-cream-200 font-bold disabled:opacity-40">-</button>
+                    <span class="w-6 text-center font-bold text-ambercafe-600">${q}</span>
+                    <button type="button" onclick="adjustSplitBillQty('${t.id}', ${idx}, 1)" ${q >= item.qty ? 'disabled' : ''} class="w-8 h-8 rounded-lg bg-ambercafe-500 text-white font-bold disabled:opacity-40">+</button>
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-stone-600 mb-1">Lý do tách bill (tùy chọn)</label>
+            <input name="reason" placeholder="VD: Khách tách hóa đơn thanh toán riêng..." class="w-full px-3 py-2 rounded-xl border border-cream-200 text-sm" />
+          </div>
+
+          <div class="flex items-center justify-between pt-2 border-t border-cream-200">
+            <div>
+              <div class="text-[11px] text-stone-500">Bill mới dự kiến</div>
+              <div class="text-sm font-extrabold text-ambercafe-600">${fmtMoney(splitTotal)} (${splitQty} món)</div>
+            </div>
+            <div class="flex gap-2">
+              <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl border border-cream-200 text-sm font-semibold">Hủy</button>
+              <button type="submit" ${!canConfirm ? 'disabled' : ''} class="px-4 py-2 rounded-xl bg-espresso-900 disabled:opacity-40 text-white text-sm font-semibold">Xác nhận tách Bill</button>
+            </div>
+          </div>
+        </form>
+      `, 'max-w-lg');
+    }
+
+    function adjustSplitBillQty(tableId, idx, delta) {
+      const t = state.tables.find(x => x.id === tableId);
+      if (!t) return;
+      const bill = getActiveBill(t);
+      const item = bill?.items[idx];
+      if (!item) return;
+      const next = (splitBillSelections[idx] || 0) + delta;
+      if (next < 0 || next > item.qty) return;
+      splitBillSelections[idx] = next;
+      renderSplitBillModalContent(t, bill);
+    }
+
+    function confirmSplitBill(e, tableId) {
+      e.preventDefault();
+      const t = state.tables.find(x => x.id === tableId);
+      if (!t) return;
+      const bill = getActiveBill(t);
+      const fd = new FormData(e.target);
+      const newBillName = (fd.get('newBillName') || '').trim() || `Bill ${t.bills.length + 1}`;
+      const reason = (fd.get('reason') || '').trim();
+      const movedItems = [];
+
+      bill.items.forEach((item, idx) => {
+        const moveQty = Math.max(0, Math.min(item.qty, Number(splitBillSelections[idx] || 0)));
+        if (moveQty > 0) {
+          movedItems.push({ ...item, qty: moveQty });
+          item.qty -= moveQty;
+        }
+      });
+
+      if (movedItems.length === 0) {
+        toast('Vui lòng chọn số lượng ít nhất 1 món để tách!', 'warn');
+        return;
+      }
+
+      bill.items = bill.items.filter(i => i.qty > 0);
+      const newBillId = uid('bill');
+      t.bills.push({ id: newBillId, name: newBillName, items: movedItems });
+      t.activeBillId = newBillId;
+      t.items = movedItems;
+      syncTableStatus(t);
+
+      if (reason) {
+        const user = getCurrentUser();
+        state.billVoidLogs.unshift({
+          id: uid('bvl'),
+          action: 'Tách Bill',
+          date: localDateStr(),
+          time: nowTimeStr(),
+          tableName: t.name,
+          billName: `${bill.name} → ${newBillName}`,
+          amount: movedItems.reduce((s, i) => s + i.price * i.qty, 0),
+          reason,
+          createdBy: user.name
+        });
+      }
+
+      saveState(); closeModal(); render();
+      toast(`Đã tách ${movedItems.reduce((s, i) => s + i.qty, 0)} món sang ${newBillName}`);
+    }
+
+    // 2. CHUYỂN BÀN / GỘP BILL
+    // 3. XÓA MÓN (BẮT BUỘC LÝ DO & SỐ LƯỢNG HỦY)
+    function openVoidItemModal(tableId, itemIdx, presetQty = null) {
+      const t = state.tables.find(x => x.id === tableId);
+      if (!t) return;
+      const bill = getActiveBill(t);
+      const item = bill.items[itemIdx];
+      if (!item) return;
+      const defaultQty = presetQty ? Math.min(item.qty, presetQty) : item.qty;
+
+      openModal(`
+        <form onsubmit="confirmVoidItem(event, '${tableId}', ${itemIdx})" class="p-5 space-y-4">
+          <div class="flex items-center justify-between">
+            <div>
+              <h3 class="font-bold text-lg text-rose-700">Xóa / Hủy món</h3>
+              <p class="text-xs text-stone-500">${escapeHtml(t.name)} • ${escapeHtml(bill.name)} • <b>${escapeHtml(item.name)}</b></p>
+            </div>
+            <button type="button" onclick="closeModal()" class="p-1.5 rounded-lg hover:bg-cream-100"><i data-lucide="x" class="w-5 h-5"></i></button>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-stone-600 mb-1">Số lượng hủy (tối đa ${item.qty})</label>
+            <input name="qty" type="number" min="1" max="${item.qty}" required value="${defaultQty}" class="w-full px-3 py-2 rounded-xl border border-cream-200 text-sm font-bold" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-stone-600 mb-1">Lý do xóa món</label>
+            <select name="reasonPreset" onchange="const inp=this.form.reasonCustom; if(this.value!=='other'){inp.value=this.value;}" class="w-full px-3 py-2 rounded-xl border border-cream-200 text-sm bg-white mb-2">
+              <option value="Khách đổi món">Khách đổi món</option>
+              <option value="Pha nhầm / làm đổ">Pha nhầm / làm đổ</option>
+              <option value="Hết nguyên liệu">Hết nguyên liệu</option>
+              <option value="Gọi trùng món">Gọi trùng món</option>
+              <option value="other">Lý do khác (nhập tay bên dưới)</option>
+            </select>
+            <input name="reasonCustom" required value="Khách đổi món" placeholder="Nhập lý do xóa món..." class="w-full px-3 py-2 rounded-xl border border-rose-200 text-sm" />
+          </div>
+          <div class="flex justify-end gap-2">
+            <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl border border-cream-200 text-sm font-semibold">Hủy</button>
+            <button type="submit" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-semibold">Xác nhận xóa món</button>
+          </div>
+        </form>
+      `, 'max-w-md');
+    }
+
+    function confirmVoidItem(e, tableId, itemIdx) {
+      e.preventDefault();
+      const user = getCurrentUser();
+      if (user.role === 'waiter' && getWaiterItemVoidCountToday(user) >= WAITER_ITEM_VOID_LIMIT) {
+        closeModal();
+        render();
+        toast(`Phục vụ đã đạt giới hạn ${WAITER_ITEM_VOID_LIMIT} lần xóa/hủy món/ngày!`, 'warn');
+        return;
+      }
+      const t = state.tables.find(x => x.id === tableId);
+      if (!t) return;
+      const bill = getActiveBill(t);
+      const item = bill.items[itemIdx];
+      if (!item) return;
+
+      const fd = new FormData(e.target);
+      const qty = Math.max(1, Math.min(item.qty, Number(fd.get('qty') || 1)));
+      const reason = (fd.get('reasonCustom') || '').trim();
+      if (!reason) {
+        toast('Vui lòng nhập lý do xóa món!', 'warn');
+        return;
+      }
+
+      state.voidLogs.unshift({
+        id: uid('vl'),
+        date: localDateStr(),
+        time: nowTimeStr(),
+        tableName: t.name,
+        billName: bill.name,
+        itemName: item.name,
+        qty,
+        amount: item.price * qty,
+        reason,
+        createdBy: user.name,
+        createdById: user.id
+      });
+
+      item.qty -= qty;
+      if (item.qty <= 0) bill.items.splice(itemIdx, 1);
+      t.items = bill.items;
+      syncTableStatus(t);
+
+      saveState(); closeModal(); render();
+      toast(`Đã xóa ${qty}x ${item.name} (${reason})`);
+    }
+
+    // 4. NHẬT KÝ LÝ DO XÓA BILL & HỦY MÓN
+    function renderVoidLogsLists(mode = 'all') {
+      const itemLogs = Array.isArray(state.voidLogs) ? state.voidLogs : [];
+      const billLogs = Array.isArray(state.billVoidLogs) ? state.billVoidLogs : [];
+
+      const itemHtml = `
+        <div>
+          <div class="text-xs font-bold uppercase text-rose-700 mb-2">Nhật ký xóa món (${itemLogs.length})</div>
+          <div class="space-y-2 max-h-60 overflow-y-auto pr-1">
+            ${itemLogs.length === 0 ? `<div class="text-xs text-stone-400 text-center py-4 bg-cream-50 rounded-xl border border-dashed border-cream-200">Chưa có lịch sử xóa món</div>` : itemLogs.map(l => `
+              <div class="p-3 rounded-xl bg-cream-50 border border-cream-200 flex items-start justify-between gap-2 text-xs">
+                <div class="min-w-0">
+                  <div class="font-bold text-espresso-900">${escapeHtml(l.itemName)} <span class="text-rose-700">x${l.qty}</span> • ${escapeHtml(l.tableName)} (${escapeHtml(l.billName || 'Bill 1')})</div>
+                  <div class="text-rose-700 font-semibold mt-0.5">Lý do: ${escapeHtml(l.reason)}</div>
+                  <div class="text-[11px] text-stone-500 mt-0.5">${escapeHtml(l.date)} ${escapeHtml(l.time)} • ${escapeHtml(l.createdBy)}</div>
+                </div>
+                <div class="font-bold text-espresso-900 shrink-0">${fmtMoney(l.amount)}</div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+
+      const billHtml = `
+        <div>
+          <div class="text-xs font-bold uppercase text-amber-800 mb-2">Nhật ký Xóa Bill / Tách Bill / Chuyển bàn (${billLogs.length})</div>
+          <div class="space-y-2 max-h-60 overflow-y-auto pr-1">
+            ${billLogs.length === 0 ? `<div class="text-xs text-stone-400 text-center py-4 bg-cream-50 rounded-xl border border-dashed border-cream-200">Chưa có lịch sử xóa/tách/chuyển bill</div>` : billLogs.map(l => `
+              <div class="p-3 rounded-xl bg-cream-50 border border-cream-200 flex items-start justify-between gap-2 text-xs">
+                <div class="min-w-0">
+                  <div class="font-bold text-espresso-900"><span class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-900 mr-1">${escapeHtml(l.action || 'Xóa Bill')}</span>${escapeHtml(l.tableName)} • ${escapeHtml(l.billName || '')}</div>
+                  ${l.itemsSummary ? `<div class="text-[11px] text-stone-600 mt-0.5 truncate">${escapeHtml(l.itemsSummary)}</div>` : ''}
+                  <div class="text-rose-700 font-semibold mt-0.5">Lý do: ${escapeHtml(l.reason)}</div>
+                  <div class="text-[11px] text-stone-500 mt-0.5">${escapeHtml(l.date)} ${escapeHtml(l.time)} • ${escapeHtml(l.createdBy)}</div>
+                </div>
+                <div class="font-bold text-espresso-900 shrink-0">${fmtMoney(l.amount)}</div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+
+      if (mode === 'items') return itemHtml;
+      if (mode === 'bills') return billHtml;
+      return `<div class="grid md:grid-cols-2 gap-4">${itemHtml}${billHtml}</div>`;
+    }
+
+    function openVoidHistoryModal(mode = 'all') {
+      openModal(`
+        <div class="p-5 space-y-4">
+          <div class="flex items-center justify-between">
+            <div>
+              <h3 class="font-bold text-lg text-espresso-900">Nhật ký lý do xóa Bill, Chuyển bàn & Hủy món</h3>
+              <p class="text-xs text-stone-500">Lưu trữ toàn bộ thao tác hủy/tách/chuyển kèm lý do</p>
+            </div>
+            <button type="button" onclick="closeModal()" class="p-1.5 rounded-lg hover:bg-cream-100"><i data-lucide="x" class="w-5 h-5"></i></button>
+          </div>
+          ${renderVoidLogsLists(mode)}
+          <div class="flex justify-end">
+            <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl bg-espresso-900 text-white text-sm font-semibold">Đóng</button>
+          </div>
+        </div>
+      `, 'max-w-3xl');
+    }
+
+    function renderAdminVoidLogsPanel() {
+      const user = getCurrentUser();
+      if (!(user.role === 'admin' || user.role === 'subadmin')) return '';
+      const itemCount = (state.voidLogs || []).length;
+      const billCount = (state.billVoidLogs || []).length;
+      if (itemCount === 0 && billCount === 0) return '';
+      return `
+        <div class="bg-white rounded-2xl p-5 border border-rose-200 shadow-sm mb-6">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <div class="flex items-center gap-2">
+              <div class="w-8 h-8 rounded-xl bg-rose-100 text-rose-700 flex items-center justify-center">
+                <i data-lucide="file-warning" class="w-4 h-4"></i>
+              </div>
+              <div>
+                <h3 class="font-bold text-espresso-900">Nhật ký lý do xóa Bill, Chuyển bàn & Hủy món</h3>
+                <p class="text-[11px] text-stone-500">${billCount} log bill • ${itemCount} log hủy món</p>
+              </div>
+            </div>
+            <button onclick="openVoidHistoryModal('all')" class="text-xs font-semibold text-rose-700 hover:underline">Mở bảng lớn</button>
+          </div>
+          ${renderVoidLogsLists('all')}
+        </div>
+      `;
     }
     function payTable(tableId, method) {
       const t = state.tables.find(x => x.id === tableId);
       const user = getCurrentUser();
-      if (!t || !t.items.length) return;
-      const total = t.items.reduce((s, i) => s + i.price * i.qty, 0);
+      if (!t) return;
+      const bill = getActiveBill(t);
+      if (!bill.items.length) return;
+      const total = bill.items.reduce((s, i) => s + i.price * i.qty, 0);
       const today = localDateStr();
       const nowT = nowTimeStr();
 
       if (!Array.isArray(state.soldItems)) state.soldItems = [];
-      t.items.forEach(i => {
+      if (!Array.isArray(state.inventory)) state.inventory = [];
+      bill.items.forEach(i => {
         state.soldItems.push({
           id: uid('sold'),
           menuId: i.menuId,
@@ -3445,20 +4441,87 @@
           total: i.price * i.qty,
           date: today,
           time: nowT,
-          tableName: t.name
+          tableName: `${t.name} (${bill.name})`
         });
+
+        // Tự động trừ Kho hàng (cộng vào số lượng bán ra)
+        const itemQty = Number(i.qty || 0);
+        const itemNameNorm = normalizeVi(i.name || '');
+        const directInv = state.inventory.find(inv => normalizeVi(inv.name || '') === itemNameNorm);
+        if (directInv) {
+          directInv.soldQty = Number(directInv.soldQty || 0) + itemQty;
+        } else {
+          const menuObj = state.menu.find(m => m.id === i.menuId || normalizeVi(m.name || '') === itemNameNorm);
+          const ingredients = menuObj?.recipe?.ingredients || [];
+          ingredients.forEach(ing => {
+            const ingNameNorm = normalizeVi(ing.name || '');
+            const ingInv = state.inventory.find(inv => normalizeVi(inv.name || '') === ingNameNorm);
+            if (ingInv) {
+              const ingQtyPerUnit = parseFloat(String(ing.qty || '').replace(',', '.'));
+              const deduct = !isNaN(ingQtyPerUnit) && ingQtyPerUnit > 0 ? ingQtyPerUnit * itemQty : itemQty;
+              ingInv.soldQty = Number(ingInv.soldQty || 0) + deduct;
+            }
+          });
+        }
       });
 
       state.transactions.push({
         id: uid('tx'), date: today, time: nowT, method, amount: total,
-        note: `Thanh toán ${t.name} (${t.items.reduce((s, i) => s + i.qty, 0)} món)`,
+        note: `Thanh toán ${t.name} - ${bill.name} (${bill.items.reduce((s, i) => s + i.qty, 0)} món)`,
         createdBy: user.name,
         createdByRole: user.role
       });
-      t.items = [];
-      t.status = 'available';
+
+      if (t.bills.length > 1) {
+        t.bills = t.bills.filter(b => b.id !== bill.id);
+        t.activeBillId = t.bills[0].id;
+      } else {
+        bill.items = [];
+      }
+      t.items = getActiveBill(t).items;
+      syncTableStatus(t);
+
       saveState(); render();
-      toast(`Đã thanh toán ${fmtMoney(total)} (${method === 'cash' ? 'Tiền mặt' : 'Chuyển khoản'})`);
+      toast(`Đã thanh toán ${bill.name} (${fmtMoney(total)}) - ${method === 'cash' ? 'Tiền mặt' : 'Chuyển khoản'}`);
+      openPaymentSuccessModal(t.name, bill.name, total, method, nowT);
+    }
+
+    function changeItemQty(tableId, idx, delta) {
+      const t = state.tables.find(x => x.id === tableId);
+      if (!t) return;
+      const bill = getActiveBill(t);
+      if (!bill || !bill.items[idx]) return;
+      bill.items[idx].qty += delta;
+      if (bill.items[idx].qty <= 0) bill.items.splice(idx, 1);
+      t.items = bill.items;
+      syncTableStatus(t);
+      saveState(); render();
+    }
+
+    function openPaymentSuccessModal(tableName, billName, total, method, timeStr) {
+      const isCash = method === 'cash';
+      openModal(`
+        <div class="p-6 text-center space-y-4">
+          <div class="w-16 h-16 mx-auto rounded-full ${isCash ? 'bg-emerald-100 text-emerald-600' : 'bg-sky-100 text-sky-600'} flex items-center justify-center shadow-inner">
+            <i data-lucide="check-circle-2" class="w-10 h-10"></i>
+          </div>
+          <div>
+            <h3 class="text-xl font-extrabold text-espresso-900">Đã thanh toán thành công!</h3>
+            <p class="text-sm text-stone-500 mt-1">${escapeHtml(tableName)}${billName ? ` • ${escapeHtml(billName)}` : ''} • ${escapeHtml(timeStr)}</p>
+          </div>
+          <div class="p-4 rounded-2xl bg-cream-50 border border-cream-200 space-y-1.5">
+            <div class="text-xs font-semibold uppercase tracking-wide text-stone-500">Tổng tiền đã thu</div>
+            <div class="text-3xl font-extrabold ${isCash ? 'text-emerald-700' : 'text-sky-700'}">${fmtMoney(total)}</div>
+            <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold ${isCash ? 'bg-emerald-100 text-emerald-800' : 'bg-sky-100 text-sky-800'} mt-1">
+              <i data-lucide="${isCash ? 'banknote' : 'credit-card'}" class="w-3.5 h-3.5"></i>
+              <span>${isCash ? 'Tiền mặt' : 'Chuyển khoản'}</span>
+            </div>
+          </div>
+          <button type="button" onclick="closeModal()" class="w-full py-3 rounded-xl bg-espresso-900 hover:bg-espresso-800 text-white font-bold text-sm shadow transition">
+            Đóng
+          </button>
+        </div>
+      `, 'max-w-sm');
     }
 
     function renderWaiterCheckin(user) {
@@ -3466,99 +4529,424 @@
       const att = getTodayAttendance(user.id);
       const isWorking = isUserWorking(user.id);
       const canCheckOut = isWorking;
+      const hourlyRate = Number(user.hourlyRate || 0);
+      const totalMinutes = myShifts.reduce((sum, s) => sum + calcShiftMinutes(s), 0);
+      const completedShifts = myShifts.filter(s => s.actualCheckIn && s.actualCheckOut).length;
+      const totalSalary = Math.round((totalMinutes / 60) * hourlyRate);
+      const myPhotoLogs = state.photoLogs.filter(p => p.userId === user.id && (!getPhotoLogDateStr(p) || getPhotoLogDateStr(p) === localDateStr())).slice().reverse();
+
       return `
-        <div class="max-w-xl mx-auto space-y-4">
+        <div class="max-w-2xl mx-auto space-y-4">
           <div class="bg-white rounded-2xl p-6 border border-cream-200 shadow-sm text-center">
             <div class="text-xs font-semibold uppercase text-stone-500">Điểm danh Phục vụ</div>
             <div class="text-3xl font-extrabold text-espresso-900 mt-1">${nowTimeStr()}</div>
             <p class="text-xs text-stone-500 mt-1">
               ${(att.hasCheckedIn || att.hasCheckedOut)
                 ? `Lần gần nhất: ${att.checkInTime ? `Vào ${att.checkInTime}` : ''} ${att.checkOutTime ? `• Ra ${att.checkOutTime}` : ''}`
-                : 'Bấm Vào ca để mở khóa nút Kết thúc ca'}
+                : 'Bấm Vào ca để mở camera chụp kho nước ngọt & vào ca'}
             </p>
+
             <div class="grid grid-cols-2 gap-3 mt-5">
-              <button onclick="waiterCheckIn()" ${isWorking ? 'disabled' : ''} class="py-3.5 rounded-xl font-bold text-sm shadow flex items-center justify-center gap-2 transition ${isWorking ? 'bg-stone-200 text-stone-400 cursor-not-allowed shadow-none' : 'bg-emerald-600 hover:bg-emerald-700 text-white'}">
+              <button onclick="openWaiterCheckInModal()" ${isWorking ? 'disabled' : ''} class="py-3.5 rounded-xl font-bold text-sm shadow flex items-center justify-center gap-2 transition ${isWorking ? 'bg-stone-200 text-stone-400 cursor-not-allowed shadow-none' : 'bg-emerald-600 hover:bg-emerald-700 text-white'}">
                 <i data-lucide="${isWorking ? 'lock' : 'log-in'}" class="w-4 h-4"></i>
                 <span>Điểm danh vào ca</span>
               </button>
-              <button onclick="waiterCheckOut()" ${!canCheckOut ? 'disabled' : ''} class="py-3.5 rounded-xl font-bold text-sm shadow flex items-center justify-center gap-2 transition ${canCheckOut ? 'bg-ambercafe-600 hover:bg-amber-700 text-white' : 'bg-stone-200 text-stone-400 cursor-not-allowed shadow-none'}">
-                <i data-lucide="${canCheckOut ? 'log-out' : 'lock'}" class="w-4 h-4"></i>
-                <span>Kết thúc ca</span>
+              <button onclick="openWaiterCheckOutModal()" ${!canCheckOut ? 'disabled' : ''} class="py-3.5 rounded-xl font-bold text-sm shadow flex items-center justify-center gap-2 transition ${canCheckOut ? 'bg-ambercafe-600 hover:bg-amber-700 text-white' : 'bg-stone-200 text-stone-400 cursor-not-allowed shadow-none'}">
+                <i data-lucide="${canCheckOut ? 'camera' : 'lock'}" class="w-4 h-4"></i>
+                <span>${canCheckOut ? 'Chụp kho & Kết ca' : 'Kết thúc ca'}</span>
               </button>
             </div>
+            ${isWorking ? `
+              <div class="mt-3 text-[11px] bg-amber-50 text-amber-800 border border-amber-200 rounded-xl px-3 py-2">
+                Cần <b>chụp ảnh kho nước ngọt</b> qua camera trước khi xác nhận kết thúc ca.
+              </div>
+            ` : ''}
           </div>
 
           <div class="bg-white rounded-2xl p-5 border border-cream-200 shadow-sm">
-            <h3 class="font-bold text-espresso-900 mb-3">Lịch sử chấm công của bạn</h3>
-            <div class="space-y-2">
-              ${myShifts.map(s => `
-                <div class="p-3 rounded-xl bg-cream-50 border border-cream-200 flex justify-between text-xs">
-                  <div>
-                    <div class="font-bold text-espresso-900">${escapeHtml(s.name)}</div>
-                    <div class="text-stone-500">${escapeHtml(s.date)}</div>
-                  </div>
-                  <div class="text-right">
-                    <div class="text-emerald-700 font-semibold">Vào: ${s.actualCheckIn ? s.actualCheckIn.slice(11, 16) : '-'}</div>
-                    <div class="text-ambercafe-600 font-semibold">Ra: ${s.actualCheckOut ? s.actualCheckOut.slice(11, 16) : 'Đang làm'}</div>
-                  </div>
-                </div>
-              `).join('')}
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+              <h3 class="font-bold text-espresso-900">Lịch sử chấm công của bạn</h3>
+              <span class="text-xs font-semibold text-stone-500">Đơn giá: ${fmtMoney(hourlyRate)}/1h</span>
             </div>
+
+            <div class="grid grid-cols-2 gap-2.5 mb-4">
+              <div class="p-3 rounded-xl bg-cream-50 border border-cream-200">
+                <div class="text-[11px] font-semibold text-stone-500">Tổng giờ làm</div>
+                <div class="text-base font-extrabold text-espresso-900 mt-0.5">${fmtDuration(totalMinutes)}</div>
+                <div class="text-[10px] text-stone-500 mt-0.5">${completedShifts} ca đã hoàn tất</div>
+              </div>
+              <div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200">
+                <div class="text-[11px] font-semibold text-emerald-700">Tổng lương</div>
+                <div class="text-base font-extrabold text-emerald-700 mt-0.5">${fmtMoney(totalSalary)}</div>
+                <div class="text-[10px] text-emerald-700/80 mt-0.5">Tính theo giờ thực tế</div>
+              </div>
+            </div>
+
+            <div class="space-y-2">
+              ${myShifts.length === 0 ? `<div class="text-xs text-stone-400 text-center py-4">Chưa có ca làm nào</div>` : myShifts.map(s => {
+                const mins = calcShiftMinutes(s);
+                const shiftSalary = Math.round((mins / 60) * hourlyRate);
+                return `
+                  <div class="p-3 rounded-xl bg-cream-50 border border-cream-200 flex items-center justify-between gap-2 text-xs">
+                    <div>
+                      <div class="font-bold text-espresso-900">${escapeHtml(s.name)}</div>
+                      <div class="text-stone-500">${escapeHtml(s.date)}</div>
+                    </div>
+                    <div class="text-center">
+                      <div class="text-emerald-700 font-semibold">Vào: ${s.actualCheckIn ? s.actualCheckIn.slice(11, 16) : '-'}</div>
+                      <div class="text-ambercafe-600 font-semibold">Ra: ${s.actualCheckOut ? s.actualCheckOut.slice(11, 16) : 'Đang làm'}</div>
+                    </div>
+                    <div class="text-right">
+                      <div class="font-bold text-espresso-900">${s.actualCheckIn && s.actualCheckOut ? fmtDuration(mins) : 'Đang làm'}</div>
+                      <div class="font-extrabold text-emerald-700">${s.actualCheckIn && s.actualCheckOut ? fmtMoney(shiftSalary) : '-'}</div>
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+
+            ${myPhotoLogs.length > 0 ? `
+              <div class="mt-4 pt-3 border-t border-cream-200">
+                <div class="text-xs font-bold text-espresso-900 mb-2">Ảnh điểm danh thời gian thực (${myPhotoLogs.length})</div>
+                <div class="grid grid-cols-3 sm:grid-cols-4 gap-2">
+                  ${myPhotoLogs.slice(0, 8).map(p => `
+                    <div class="rounded-xl overflow-hidden border border-cream-200 bg-cream-50">
+                      ${p.photoUrl ? `<img src="${p.photoUrl}" class="w-full h-16 object-cover" />` : `<div class="h-16 flex items-center justify-center text-stone-400"><i data-lucide="camera" class="w-4 h-4"></i></div>`}
+                      <div class="px-1.5 py-1 text-[10px] text-stone-600 truncate">${escapeHtml(p.type)} • ${escapeHtml(p.timestamp.slice(11, 16) || p.timestamp)}</div>
+                    </div>
+                  `).join('')}
+                </div>
+              </div>
+            ` : ''}
           </div>
         </div>
       `;
     }
 
-    function waiterCheckIn() {
+    let waiterCheckInNoteDraft = 'Chụp kho nước ngọt';
+    let waiterCheckOutNoteDraft = '';
+
+    function openWaiterCheckInModal() {
+      pendingPhotoDataUrl = null;
+      waiterCheckInNoteDraft = 'Chụp kho nước ngọt';
+      renderWaiterCheckInModalContent();
+    }
+
+    function openWaiterCheckOutModal() {
+      if (!isUserWorking(getCurrentUser().id)) {
+        toast('Bạn chưa điểm danh vào ca!', 'warn');
+        return;
+      }
+      pendingPhotoDataUrl = null;
+      waiterCheckOutNoteDraft = '';
+      renderWaiterCheckOutModalContent();
+    }
+
+    function handleWaiterModalPhotoUpload(e) {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const noteEl = document.getElementById('waiter-checkin-note');
+      if (noteEl) waiterCheckInNoteDraft = noteEl.value;
+      const reader = new FileReader();
+      reader.onload = ev => {
+        const img = new Image();
+        img.onload = () => {
+          const maxDim = 800;
+          let { width, height } = img;
+          if (width > maxDim || height > maxDim) {
+            const ratio = Math.min(maxDim / width, maxDim / height);
+            width = Math.round(width * ratio);
+            height = Math.round(height * ratio);
+          }
+          const canvas = document.createElement('canvas');
+          canvas.width = width;
+          canvas.height = height;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, width, height);
+          pendingPhotoDataUrl = canvas.toDataURL('image/jpeg', 0.6);
+          renderWaiterCheckInModalContent();
+          toast('Đã chụp ảnh kho nước ngọt');
+        };
+        img.onerror = () => {
+          pendingPhotoDataUrl = ev.target.result;
+          renderWaiterCheckInModalContent();
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function handleWaiterCheckOutPhotoUpload(e) {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const noteEl = document.getElementById('waiter-checkout-note');
+      if (noteEl) waiterCheckOutNoteDraft = noteEl.value;
+      const reader = new FileReader();
+      reader.onload = ev => {
+        const img = new Image();
+        img.onload = () => {
+          const maxDim = 800;
+          let { width, height } = img;
+          if (width > maxDim || height > maxDim) {
+            const ratio = Math.min(maxDim / width, maxDim / height);
+            width = Math.round(width * ratio);
+            height = Math.round(height * ratio);
+          }
+          const canvas = document.createElement('canvas');
+          canvas.width = width;
+          canvas.height = height;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, width, height);
+          pendingPhotoDataUrl = canvas.toDataURL('image/jpeg', 0.6);
+          renderWaiterCheckOutModalContent();
+          toast('Đã chụp ảnh kho nước ngọt cuối ca');
+        };
+        img.onerror = () => {
+          pendingPhotoDataUrl = ev.target.result;
+          renderWaiterCheckOutModalContent();
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function renderWaiterCheckInModalContent() {
+      openModal(`
+        <form onsubmit="confirmWaiterCheckIn(event)" class="p-5 space-y-4">
+          <div class="flex items-center justify-between">
+            <div>
+              <h3 class="font-bold text-lg text-espresso-900">Camera điểm danh vào ca</h3>
+              <p class="text-xs text-stone-500">Chụp ảnh thời gian thực & ghi chú kho nước ngọt</p>
+            </div>
+            <button type="button" onclick="pendingPhotoDataUrl = null; closeModal();" class="p-1.5 rounded-lg hover:bg-cream-100"><i data-lucide="x" class="w-5 h-5"></i></button>
+          </div>
+
+          <div class="border-2 border-dashed border-cream-200 rounded-xl p-4 bg-cream-50 text-center">
+            <div class="mb-3">
+              ${pendingPhotoDataUrl
+                ? `<img src="${pendingPhotoDataUrl}" class="mx-auto max-h-52 rounded-xl shadow border" />`
+                : `<div class="text-stone-400 flex flex-col items-center py-4"><i data-lucide="camera" class="w-9 h-9 mb-1"></i><span class="text-xs">Chưa có ảnh chụp thời gian thực</span></div>`
+              }
+            </div>
+            <label class="inline-flex cursor-pointer px-4 py-2.5 rounded-xl bg-espresso-900 text-white text-xs font-semibold items-center gap-1.5 shadow">
+              <i data-lucide="camera" class="w-4 h-4"></i> Mở Camera chụp ảnh
+              <input type="file" accept="image/*" capture="environment" class="hidden" onchange="handleWaiterModalPhotoUpload(event)" />
+            </label>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-stone-600 mb-1">Ghi chú (mặc định: chụp kho nước ngọt)</label>
+            <textarea id="waiter-checkin-note" name="note" rows="2" class="w-full px-3 py-2 rounded-xl border border-cream-200 text-sm" placeholder="VD: Chụp kho nước ngọt, còn 2 thùng coca...">${escapeHtml(waiterCheckInNoteDraft)}</textarea>
+          </div>
+
+          <div class="flex justify-end gap-2 pt-1">
+            <button type="button" onclick="pendingPhotoDataUrl = null; closeModal();" class="px-4 py-2.5 rounded-xl border border-cream-200 text-sm font-semibold">Hủy</button>
+            <button type="submit" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold flex items-center gap-1.5 shadow">
+              <i data-lucide="check" class="w-4 h-4"></i> Xác nhận vào ca
+            </button>
+          </div>
+        </form>
+      `, 'max-w-md');
+    }
+
+    function confirmWaiterCheckIn(e) {
+      e.preventDefault();
+      const note = (document.getElementById('waiter-checkin-note')?.value || '').trim() || 'Chụp kho nước ngọt';
+      waiterCheckIn(note);
+      closeModal();
+    }
+
+    function renderWaiterCheckOutModalContent() {
+      const canConfirm = !!pendingPhotoDataUrl;
+      openModal(`
+        <form onsubmit="confirmWaiterCheckOut(event)" class="p-5 space-y-4">
+          <div class="flex items-center justify-between">
+            <div>
+              <h3 class="font-bold text-lg text-espresso-900">Chụp kho nước & Kết thúc ca</h3>
+              <p class="text-xs text-stone-500">Bắt buộc chụp ảnh kho nước ngọt mới mở nút xác nhận kết ca</p>
+            </div>
+            <button type="button" onclick="pendingPhotoDataUrl = null; closeModal();" class="p-1.5 rounded-lg hover:bg-cream-100"><i data-lucide="x" class="w-5 h-5"></i></button>
+          </div>
+
+          <div class="border-2 border-dashed border-cream-200 rounded-xl p-4 bg-cream-50 text-center">
+            <div class="mb-3">
+              ${pendingPhotoDataUrl
+                ? `<img src="${pendingPhotoDataUrl}" class="mx-auto max-h-52 rounded-xl shadow border" />`
+                : `<div class="text-stone-400 flex flex-col items-center py-4"><i data-lucide="camera" class="w-9 h-9 mb-1"></i><span class="text-xs">Chưa có ảnh kho nước ngọt cuối ca</span></div>`
+              }
+            </div>
+            <label class="inline-flex cursor-pointer px-4 py-2.5 rounded-xl bg-espresso-900 text-white text-xs font-semibold items-center gap-1.5 shadow">
+              <i data-lucide="camera" class="w-4 h-4"></i> Mở Camera chụp kho nước
+              <input type="file" accept="image/*" capture="environment" class="hidden" onchange="handleWaiterCheckOutPhotoUpload(event)" />
+            </label>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-stone-600 mb-1">Ghi chú kho nước cuối ca</label>
+            <textarea id="waiter-checkout-note" name="note" rows="2" class="w-full px-3 py-2 rounded-xl border border-cream-200 text-sm" placeholder="VD: Chụp kho nước ngọt cuối ca, còn 1 thùng coca...">${escapeHtml(waiterCheckOutNoteDraft)}</textarea>
+          </div>
+
+          <div class="flex justify-end gap-2 pt-1">
+            <button type="button" onclick="pendingPhotoDataUrl = null; closeModal();" class="px-4 py-2.5 rounded-xl border border-cream-200 text-sm font-semibold">Hủy</button>
+            <button type="submit" ${!canConfirm ? 'disabled' : ''} class="px-4 py-2.5 rounded-xl font-bold text-sm flex items-center gap-1.5 shadow transition ${canConfirm ? 'bg-ambercafe-600 hover:bg-amber-700 text-white' : 'bg-stone-200 text-stone-400 cursor-not-allowed shadow-none'}">
+              <i data-lucide="${canConfirm ? 'log-out' : 'lock'}" class="w-4 h-4"></i> Xác nhận kết thúc ca
+            </button>
+          </div>
+        </form>
+      `, 'max-w-md');
+    }
+
+    function confirmWaiterCheckOut(e) {
+      e.preventDefault();
+      if (!pendingPhotoDataUrl) {
+        toast('Vui lòng chụp ảnh kho nước ngọt trước khi kết thúc ca!', 'warn');
+        return;
+      }
+      const note = (document.getElementById('waiter-checkout-note')?.value || '').trim();
+      waiterCheckOut(note, pendingPhotoDataUrl);
+      closeModal();
+    }
+
+    function waiterCheckIn(note = 'Chụp kho nước ngọt') {
       const user = getCurrentUser();
+      const today = localDateStr();
+      const ts = nowFullStr();
+      // Reset lượt xóa bill & xóa món trong ngày khi Phục vụ điểm danh vào ca lại
+      if (Array.isArray(state.billVoidLogs)) {
+        state.billVoidLogs = state.billVoidLogs.filter(l => !(
+          l.action === 'Xóa Bill' &&
+          (l.date || today) === today &&
+          (l.createdById === user.id || l.createdBy === user.name)
+        ));
+      }
+      if (Array.isArray(state.voidLogs)) {
+        state.voidLogs = state.voidLogs.filter(l => !(
+          (l.date || today) === today &&
+          (l.createdById === user.id || l.createdBy === user.name)
+        ));
+      }
+
+      state.photoLogs.push({
+        id: uid('pl'), userId: user.id, userName: user.name, type: 'Vào ca',
+        date: today, timestamp: ts, note, photoUrl: pendingPhotoDataUrl || null
+      });
+      if (state.photoLogs.length > 20) state.photoLogs = state.photoLogs.slice(-20);
+      pendingPhotoDataUrl = null;
+
       state.shifts.unshift({
-        id: uid('s'), date: localDateStr(),
-        name: 'Ca Phục vụ', userId: user.id, userName: user.name, role: user.role,
+        id: uid('s'), date: today,
+        name: 'Ca thực tế (Phục vụ)', userId: user.id, userName: user.name, role: user.role,
         plannedStart: nowTimeStr(), plannedEnd: '--:--', actualCheckIn: isoLocalNow(), actualCheckOut: '',
         editReason: '', status: 'working', lockedByCheckout: false
       });
-      saveState(); render(); toast(`Đã điểm danh Vào ca lúc ${nowTimeStr()}`);
-    }
-    function waiterCheckOut() {
-      const user = getCurrentUser();
-      const today = localDateStr();
-      const activeShift = state.shifts.find(s => s.userId === user.id && s.status === 'working')
-        || state.shifts.find(s => s.userId === user.id && s.date === today);
-      const checkOutNow = isoLocalNow();
-      if (activeShift) {
-        activeShift.actualCheckOut = checkOutNow;
-        activeShift.status = 'completed';
-        activeShift.lockedByCheckout = false;
-        if (!activeShift.plannedEnd || activeShift.plannedEnd === '--:--') activeShift.plannedEnd = nowTimeStr();
-      }
-      saveState(); render();
-      toast(`Đã kết thúc ca! Dữ liệu doanh thu ca vẫn được giữ cho Pha chế đến 00h.`);
+      saveState(); render(); toast(`Đã điểm danh vào ca lúc ${nowTimeStr()} (đã reset lượt xóa Bill & hủy món)`);
     }
 
-    // Live clock + automatic midnight (00:00) pruning
-    let lastKnownDate = localDateStr();
+    function waiterCheckOut(note = 'Chụp kho nước ngọt cuối ca', photoUrl = null) {
+      const user = getCurrentUser();
+      const today = localDateStr();
+      const ts = nowFullStr();
+      const s = state.shifts.find(x => x.userId === user.id && x.status === 'working');
+      if (!s) {
+        toast('Bạn chưa điểm danh vào ca!', 'warn');
+        return;
+      }
+      state.photoLogs.push({
+        id: uid('pl'), userId: user.id, userName: user.name, type: 'Kết thúc ca',
+        date: today, timestamp: ts, note: note || 'Chụp kho nước ngọt cuối ca', photoUrl: photoUrl || null
+      });
+      if (state.photoLogs.length > 20) state.photoLogs = state.photoLogs.slice(-20);
+      pendingPhotoDataUrl = null;
+
+      s.actualCheckOut = isoLocalNow();
+      s.status = 'completed';
+      s.lockedByCheckout = false;
+      if (!s.plannedEnd || s.plannedEnd === '--:--') s.plannedEnd = nowTimeStr();
+      saveState(); render(); toast(`Đã chụp kho & kết thúc ca lúc ${nowTimeStr()}`);
+    }
+
+    // Tự động cập nhật đồng hồ & dọn dữ liệu thời gian thực khi qua 00:00 (12h đêm)
+    let lastCheckedDate = localDateStr();
     setInterval(() => {
       const el = document.getElementById('live-clock');
       if (el) el.textContent = nowFullStr();
-      const currentDate = localDateStr();
-      if (currentDate !== lastKnownDate) {
-        lastKnownDate = currentDate;
-        const prevLen = (state.transactions || []).length;
+
+      const nowDate = localDateStr();
+      if (nowDate !== lastCheckedDate) {
+        lastCheckedDate = nowDate;
+        const txBefore = state.transactions.length;
         pruneOldTransactions(state);
-        if (state.transactions.length !== prevLen) {
+        const voidPruned = pruneOldVoidLogs(state);
+        const photosPruned = pruneOldWaiterPhotoLogs(state);
+        if (state.transactions.length !== txBefore || voidPruned || photosPruned) {
           saveState();
+          render();
+          toast('Đã qua 00:00 — hệ thống đã tự động xóa nhật ký xóa món, doanh thu & ảnh kho nước ngọt Phục vụ của ngày cũ.');
         }
-        render();
-        toast('Đã qua 00:00 — Tự động xóa giao dịch thời gian thực của ngày cũ');
       }
     }, 1000);
 
-    // Boot app
+    // Khởi tạo giao diện & app
     applyTheme(currentTheme);
     render();
   </script>
-</body>
-<script>
+  <script>
+(function () {
+  const DB_URL = 'https://vasu-cafe-default-rtdb.asia-southeast1.firebasedatabase.app';
+  const NODE = 'vasu_cafe_sync_v1';
+  let timer = null;
+  let lastCloudHash = '';
+  let applyingCloud = false;
+
+  const origSetItem = localStorage.setItem.bind(localStorage);
+  localStorage.setItem = function (key, value) {
+    origSetItem(key, value);
+    if (applyingCloud) return;
+    if (key === NODE || /vasu|cafe|state|data|menu|table|user/i.test(key)) {
+      clearTimeout(timer);
+      timer = setTimeout(() => {
+        fetch(`${DB_URL}/${NODE}/${encodeURIComponent(key)}.json`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ value, updatedAt: Date.now() })
+        }).catch(() => {});
+      }, 400);
+    }
+  };
+
+  async function pullFromFirebase() {
+    try {
+      const res = await fetch(`${DB_URL}/${NODE}.json`);
+      if (!res.ok) return;
+      const data = await res.json();
+      if (!data || typeof data !== 'object') return;
+
+      const hash = JSON.stringify(data);
+      if (hash === lastCloudHash) return;
+      lastCloudHash = hash;
+
+      let changed = false;
+      applyingCloud = true;
+      for (const [key, item] of Object.entries(data)) {
+        if (item && typeof item.value === 'string' && localStorage.getItem(key) !== item.value) {
+          origSetItem(key, item.value);
+          changed = true;
+        }
+      }
+      applyingCloud = false;
+
+      if (changed && !document.querySelector('input:focus, textarea:focus')) {
+        location.reload();
+      }
+    } catch (e) {
+      applyingCloud = false;
+    }
+  }
+
+  pullFromFirebase();
+  setInterval(pullFromFirebase, 5000);
+})();
+</script><script>
 (function () {
   const DB_URL = 'https://vasu-cafe-default-rtdb.asia-southeast1.firebasedatabase.app';
   const NODE = 'vasu_cafe_sync_v1';
@@ -3615,4 +5003,6 @@
   setInterval(pullFromFirebase, 5000);
 })();
 </script>
+
+</body>
 </html>
