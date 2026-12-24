@@ -4908,117 +4908,120 @@
     applyTheme(currentTheme);
     render();
   </script>
-  <script>
+<script>
 (function () {
   const DB_URL = 'https://vasu-cafe-default-rtdb.asia-southeast1.firebasedatabase.app';
   const NODE = 'vasu_cafe_sync_v1';
+  const SESSION_KEY = 'vasu_device_session_v1';
+  const SHARED_FIELDS = [
+    'users', 'tables', 'menu', 'shifts', 'photoLogs',
+    'cashCounts', 'transactions', 'shiftRevenues',
+    'soldItems', 'inventory', 'voidLogs', 'billVoidLogs', 'shiftClosingNote'
+  ];
+
+  // Lấy tab/ID phiên riêng của từng tab/thiết bị (không ghi đè qua Firebase)
+  function getDeviceSession() {
+    try {
+      const raw = sessionStorage.getItem(SESSION_KEY) || localStorage.getItem(SESSION_KEY);
+      if (raw) return JSON.parse(raw);
+    } catch (e) {}
+    return {
+      isLoggedIn: !!state.isLoggedIn,
+      currentUserId: state.currentUserId || 'u-admin',
+      activeTab: state.activeTab || null
+    };
+  }
+
+  function saveDeviceSession(sess) {
+    try {
+      const str = JSON.stringify(sess);
+      sessionStorage.setItem(SESSION_KEY, str);
+      localStorage.setItem(SESSION_KEY, str);
+    } catch (e) {}
+  }
+
+  // Khởi tạo phiên riêng ngay khi mở trang
+  const initSess = getDeviceSession();
+  state.isLoggedIn = !!initSess.isLoggedIn;
+  if (initSess.currentUserId && state.users.some(u => u.id === initSess.currentUserId)) {
+    state.currentUserId = initSess.currentUserId;
+  }
+  if (initSess.activeTab) state.activeTab = initSess.activeTab;
+  saveDeviceSession({
+    isLoggedIn: state.isLoggedIn,
+    currentUserId: state.currentUserId,
+    activeTab: state.activeTab
+  });
+  render();
+
   let timer = null;
   let lastCloudHash = '';
   let applyingCloud = false;
+
+  const origSaveState = window.saveState;
+  window.saveState = function (s = state) {
+    origSaveState(s);
+    saveDeviceSession({
+      isLoggedIn: !!s.isLoggedIn,
+      currentUserId: s.currentUserId,
+      activeTab: s.activeTab
+    });
+  };
 
   const origSetItem = localStorage.setItem.bind(localStorage);
   localStorage.setItem = function (key, value) {
     origSetItem(key, value);
     if (applyingCloud) return;
-    if (key === NODE || /vasu|cafe|state|data|menu|table|user/i.test(key)) {
-      clearTimeout(timer);
-      timer = setTimeout(() => {
-        fetch(`${DB_URL}/${NODE}/${encodeURIComponent(key)}.json`, {
-          method: 'PUT',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ value, updatedAt: Date.now() })
-        }).catch(() => {});
-      }, 400);
+    if (key === STORAGE_KEY) {
+      try {
+        const parsed = JSON.parse(value);
+        const sharedOnly = {};
+        SHARED_FIELDS.forEach(k => { if (k in parsed) sharedOnly[k] = parsed[k]; });
+        clearTimeout(timer);
+        timer = setTimeout(() => {
+          fetch(`${DB_URL}/${NODE}/shared.json`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ data: sharedOnly, updatedAt: Date.now() })
+          }).catch(() => {});
+        }, 400);
+      } catch (e) {}
     }
   };
 
-  async function pullFromFirebase() {
+  async function pullSharedFromFirebase() {
     try {
-      const res = await fetch(`${DB_URL}/${NODE}.json`);
+      const res = await fetch(`${DB_URL}/${NODE}/shared.json`);
       if (!res.ok) return;
-      const data = await res.json();
-      if (!data || typeof data !== 'object') return;
+      const payload = await res.json();
+      if (!payload || !payload.data || typeof payload.data !== 'object') return;
 
-      const hash = JSON.stringify(data);
+      const hash = JSON.stringify(payload.data);
       if (hash === lastCloudHash) return;
       lastCloudHash = hash;
 
-      let changed = false;
+      const localSess = getDeviceSession();
       applyingCloud = true;
-      for (const [key, item] of Object.entries(data)) {
-        if (item && typeof item.value === 'string' && localStorage.getItem(key) !== item.value) {
-          origSetItem(key, item.value);
-          changed = true;
-        }
-      }
+      state = {
+        ...state,
+        ...payload.data,
+        isLoggedIn: !!localSess.isLoggedIn,
+        currentUserId: localSess.currentUserId || state.currentUserId,
+        activeTab: localSess.activeTab || state.activeTab
+      };
+      origSaveState(state);
       applyingCloud = false;
 
-      if (changed && !document.querySelector('input:focus, textarea:focus')) {
-        location.reload();
+      if (!document.querySelector('input:focus, textarea:focus, select:focus')) {
+        render();
       }
     } catch (e) {
       applyingCloud = false;
     }
   }
 
-  pullFromFirebase();
-  setInterval(pullFromFirebase, 5000);
-})();
-</script><script>
-(function () {
-  const DB_URL = 'https://vasu-cafe-default-rtdb.asia-southeast1.firebasedatabase.app';
-  const NODE = 'vasu_cafe_sync_v1';
-  let timer = null;
-  let lastCloudHash = '';
-  let applyingCloud = false;
-
-  const origSetItem = localStorage.setItem.bind(localStorage);
-  localStorage.setItem = function (key, value) {
-    origSetItem(key, value);
-    if (applyingCloud) return;
-    if (key === NODE || /vasu|cafe|state|data|menu|table|user/i.test(key)) {
-      clearTimeout(timer);
-      timer = setTimeout(() => {
-        fetch(`${DB_URL}/${NODE}/${encodeURIComponent(key)}.json`, {
-          method: 'PUT',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ value, updatedAt: Date.now() })
-        }).catch(() => {});
-      }, 400);
-    }
-  };
-
-  async function pullFromFirebase() {
-    try {
-      const res = await fetch(`${DB_URL}/${NODE}.json`);
-      if (!res.ok) return;
-      const data = await res.json();
-      if (!data || typeof data !== 'object') return;
-
-      const hash = JSON.stringify(data);
-      if (hash === lastCloudHash) return;
-      lastCloudHash = hash;
-
-      let changed = false;
-      applyingCloud = true;
-      for (const [key, item] of Object.entries(data)) {
-        if (item && typeof item.value === 'string' && localStorage.getItem(key) !== item.value) {
-          origSetItem(key, item.value);
-          changed = true;
-        }
-      }
-      applyingCloud = false;
-
-      if (changed && !document.querySelector('input:focus, textarea:focus')) {
-        location.reload();
-      }
-    } catch (e) {
-      applyingCloud = false;
-    }
-  }
-
-  pullFromFirebase();
-  setInterval(pullFromFirebase, 5000);
+  pullSharedFromFirebase();
+  setInterval(pullSharedFromFirebase, 5000);
 })();
 </script>
 
