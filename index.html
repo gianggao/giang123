@@ -2,7 +2,7 @@
 <html lang="vi">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Quản Lý Quán Cafe - VASU CAFE</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://unpkg.com/lucide@latest"></script>
@@ -18,6 +18,15 @@
     });
   }
 </script>
+  <style>
+  input, select, textarea {
+    font-size: 16px !important;
+  }
+  html, body {
+    overflow-x: hidden;
+    max-width: 100%;
+  }
+</style>
   <script>
     tailwind.config = {
       theme: {
