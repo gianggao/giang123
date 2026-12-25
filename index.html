@@ -1180,6 +1180,11 @@
     }
 
     function switchUser(userId) {
+      const currentUser = getCurrentUser();
+      if (state.isLoggedIn && currentUser && currentUser.role !== 'admin') {
+        toast('Bạn không có quyền chuyển đổi vai trò!', 'error');
+        return;
+      }
       state.currentUserId = userId;
       const u = getCurrentUser();
       state.activeTab = getNavItems(u)[0].id;
@@ -1583,7 +1588,7 @@
           <div class="p-4 border-t border-white/10 bg-espresso-800/50">
             <div class="flex items-center justify-between mb-2">
               <span class="text-xs text-cream-200/70">Đang đăng nhập</span>
-              <button onclick="openRoleSwitcher()" class="text-xs text-amber-300 hover:underline font-medium">Đổi vai trò</button>
+              ${user.role === 'admin' ? `<button onclick="openRoleSwitcher()" class="text-xs text-amber-300 hover:underline font-medium">Đổi vai trò</button>` : ''}
             </div>
             <div class="font-semibold text-sm truncate">${escapeHtml(user.name)}</div>
             <div class="mt-1 inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold ${getRoleBadge(user.role)}">${getRoleLabel(user.role)}</div>
@@ -1605,9 +1610,11 @@
           </div>
           <div class="flex items-center gap-1.5 shrink-0">
             ${renderThemeSwitcher(true)}
+            ${user.role === 'admin' ? `
             <button onclick="openRoleSwitcher()" class="px-2 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-semibold flex items-center gap-1">
               <i data-lucide="repeat" class="w-3.5 h-3.5"></i>
             </button>
+            ` : ''}
             <button onclick="logout()" class="px-2 py-1.5 rounded-lg bg-rose-600/80 hover:bg-rose-600 text-xs font-semibold flex items-center gap-1" title="Đăng xuất">
               <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
             </button>
@@ -1623,13 +1630,6 @@
           </div>
           <div class="flex items-center gap-3">
             ${renderThemeSwitcher(false)}
-            <div class="flex items-center gap-1.5">
-              ${state.users.slice(0, 4).map(u => `
-                <button onclick="switchUser('${u.id}')" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold transition border ${u.id === user.id ? 'bg-espresso-900 text-white border-espresso-900' : 'bg-cream-50 text-espresso-800 border-cream-200 hover:bg-cream-100'}">
-                  ${getRoleLabel(u.role)}
-                </button>
-              `).join('')}
-            </div>
           </div>
         </div>
       `;
@@ -1663,6 +1663,11 @@
     }
 
     function openRoleSwitcher() {
+      const currentUser = getCurrentUser();
+      if (state.isLoggedIn && currentUser && currentUser.role !== 'admin') {
+        toast('Chỉ Admin chính mới được đổi vai trò!', 'warn');
+        return;
+      }
       openModal(`
         <div class="p-5">
           <div class="flex items-center justify-between mb-4">
